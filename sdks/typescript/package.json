@@ -7,8 +7,11 @@
   "author": "Katra Contributors",
   "repository": {
     "type": "git",
-    "url": "https://github.com/katra-ai/katra",
+    "url": "https://github.com/Occams-Shaver-Group/katra",
     "directory": "sdks/typescript"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "keywords": [
     "katra",
