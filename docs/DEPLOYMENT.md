@@ -3,8 +3,8 @@
 ## Local Docker (Recommended)
 
 ```bash
-git clone https://github.com/Occams-Shaver-Group/katra.git
-cd katra
+git clone https://github.com/Occams-Shaver-Group/Katra-Portable-Agentic-Memory.git
+cd Katra-Agentic-Memory
 cp .env.example .env
 # Edit .env — set MCP_API_KEY, KATRA_API_KEY, and optional LLM keys
 docker compose up -d

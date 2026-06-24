@@ -60,8 +60,8 @@ turning stateless agents into agents with memory.
 ### 1. Start the Katra Server
 
 ```bash
-git clone https://github.com/Occams-Shaver-Group/katra.git
-cd katra
+git clone https://github.com/Occams-Shaver-Group/Katra-Portable-Agentic-Memory.git
+cd Katra-Agentic-Memory
 cp .env.example .env  # Optional: set custom API keys; leave blank for auto-generation
 docker-compose up -d --build
 ```
