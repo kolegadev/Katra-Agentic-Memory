@@ -1,4 +1,4 @@
-# Katra Memory — Data Processing Pipelines
+# agent-a Memory — Data Processing Pipelines
 
 ## System Architecture
 

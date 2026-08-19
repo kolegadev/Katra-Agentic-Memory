@@ -1,19 +1,19 @@
-# @katra/sdk
+# @agent-a/sdk
 
-TypeScript SDK for [Katra](https://github.com/katra-ai/katra) — Cognitive Memory as a Service.
+TypeScript SDK for [agent-a](https://github.com/katra-ai/katra) — Cognitive Memory as a Service.
 
-Access all 29 Katra memory tools with a fully-typed async API. Built on the
+Access all 29 agent-a memory tools with a fully-typed async API. Built on the
 MCP (Model Context Protocol) Streamable HTTP transport with automatic session
 handling.
 
 ## Quick Start
 
 ```bash
-npm install @katra/sdk
+npm install @agent-a/sdk
 ```
 
 ```ts
-import { KatraClient } from '@katra/sdk';
+import { KatraClient } from '@agent-a/sdk';
 
 const katra = new KatraClient({
   url: 'http://localhost:3112',
@@ -107,7 +107,7 @@ await katra.close();
 ## Error Handling
 
 ```ts
-import { KatraClient, KatraAuthError, KatraConnectionError } from '@katra/sdk';
+import { KatraClient, KatraAuthError, KatraConnectionError } from '@agent-a/sdk';
 
 const katra = new KatraClient({ url: 'http://localhost:3112', apiKey: 'sk-...' });
 
@@ -129,7 +129,7 @@ try {
 For advanced scenarios, use `MCPClient` directly:
 
 ```ts
-import { MCPClient } from '@katra/sdk';
+import { MCPClient } from '@agent-a/sdk';
 
 const mcp = new MCPClient({ url: 'http://localhost:3112', apiKey: 'sk-...' });
 await mcp.initialize();
@@ -151,5 +151,5 @@ MIT — see the [LICENSE](../../LICENSE) file.
 
 ## Related
 
-- [Katra Documentation](https://github.com/katra-ai/katra)
+- [agent-a Documentation](https://github.com/katra-ai/katra)
 - [MCP Specification](https://spec.modelcontextprotocol.io/)
