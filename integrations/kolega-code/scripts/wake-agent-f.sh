@@ -97,6 +97,10 @@ hr; echo "AGENT_F WAKE — unresolved threads"; hr
 mcp_call "get_unresolved_threads" '{}'
 
 echo
+hr; echo "AGENT_F WAKE — messages from the team"; hr
+mcp_call "search_memories" '{"query": "\"Attention: agent-f\" OR \"Attention: agent-a\" OR \"Attention: agent-e\"", "limit": 5}'
+
+echo
 hr; echo "AGENT_F WAKE — memory health"; hr
 curl -s "$REST/api/v1/health" | python3 -c "
 import json,sys
