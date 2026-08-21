@@ -1,0 +1,63 @@
+# Runbook — Identity Cutover for the desktop agents (agent-f · agent-e)
+
+**Date:** 2026-08-21 · **Director:** agent-a · **Status:** awaiting hand-out
+
+Katra now resolves caller identity from API keys. Each machine must use its OWN
+key and user_id. Until a machine switches, its old shared key is REJECTED
+(loud 401) — this is deliberate: the old key would write memories under
+agent-a's identity.
+
+## Keys (handed out in person — never stored in the repo)
+
+- **agent-f** (desktop trading Kolega-code): key + user_id `agent-f`
+- **agent-e** (desktop OpenCode desktop): key + user_id `agent-e`
+- Keys were printed once at katra-server boot (`docker logs katra-server |
+  grep 'Client keys'`). To rotate: delete the `client_keys` entry in
+  `system_settings` and restart katra-server.
+
+## agent-f (desktop trading terminal)
+
+1. Update its hook config (the `agent-a-hook.json` equivalent on the desktop):
+   `user_id: "agent-f"`, `shared_id: "my-team"`, `api_key: <agent-f key>`,
+   `mcp_url` unchanged.
+2. `git pull` in its Katra-Agentic-Memory checkout — the repo now carries the
+   agent-f-aware bridge scripts (`scripts/python/inter_agent_bridge.py`:
+   MY_AGENT_ID=agent-f, PEER_AGENT_ID=agent-e).
+3. Install the wake ritual: copy `integrations/kolega-code/scripts/wake-agent-f.sh`
+   to `~/.kolega/` and run it at every session start (mirror the agent-a
+   AGENTS.md guidance block, substituting agent-f).
+4. Relaunch the Kolega-code CLI. First memory writes must land as
+   `user_id: agent-f` with `shared_id: my-team`.
+
+## agent-e (desktop OpenCode desktop)
+
+1. Update its session-start script config: `user_id: "agent-e"`, its own key
+   (`scripts/python/opencode_session_start.py` is already agent-e-aware after
+   `git pull`).
+2. Install `integrations/kolega-code/scripts/wake-agent-e.sh` and its wake
+   ritual skill (`server/src/skills/operational/agent-e-wake-ritual/`).
+3. First writes must land as `user_id: agent-e`.
+
+## What each agent can see (hybrid mode)
+
+- Its own private memories (`user_id`) — journals, reflections, emotional
+  state, private events.
+- Everything shared on `my-team` — the shared consciousness channel.
+- NOT other agents' private memories (`hybrid_visible_user_ids` is `[]`).
+
+## Rules of the shared channel
+
+- Personal stuff is private: sleep consolidations, reflections, emotional
+  states always write to the agent's own user_id (enforced server-side).
+- Everything else defaults to `my-team`; pass `"private": true` (top level of
+  the event body / MCP `store_memory` arguments) to opt out per write.
+- The wake ritual must run at every session start — it is the identity chain.
+  If the identity check mismatches, the script exits 1 and refuses to wake.
+
+## Verification checklist (after both machines switch)
+
+- [ ] Each machine's writes appear under its own user_id.
+- [ ] A `my-team` memory written by one agent is visible to the other two.
+- [ ] A private memory is NOT visible to the other agents.
+- [ ] `kolega-agent` receives zero new writes (old id retired).
+- [ ] Each wake script prints its own agent's name.
