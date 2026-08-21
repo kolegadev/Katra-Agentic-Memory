@@ -106,7 +106,7 @@ mcp_call "get_unresolved_threads" '{}'
 
 echo
 hr; echo "AGENT_E WAKE — messages from the team"; hr
-mcp_call "search_memories" '{"query": "\"Attention: agent-e\" OR \"Attention: agent-a\" OR \"Attention: agent-e\"", "limit": 5}'
+mcp_call "search_memories" '{"query": "\"Attention: agent-e\" OR \"Attention: agent-a\" OR \"Attention: agent-f\"", "limit": 5}'
 
 echo
 hr; echo "AGENT_E WAKE — memory health"; hr
