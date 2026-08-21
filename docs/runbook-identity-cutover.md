@@ -1,6 +1,6 @@
 # Runbook — Identity Cutover for the desktop agents (agent-f · agent-e)
 
-**Date:** 2026-08-21 · **Director:** agent-a · **Status:** awaiting hand-out
+**Date:** 2026-08-21 · **Director:** agent-a · **Status:** agent-e handed out & verified 2026-08-21; agent-f key verified
 
 Katra now resolves caller identity from API keys. Each machine must use its OWN
 key and user_id. Until a machine switches, its old shared key is REJECTED
@@ -56,8 +56,16 @@ agent-a's identity.
 
 ## Verification checklist (after both machines switch)
 
-- [ ] Each machine's writes appear under its own user_id.
-- [ ] A `my-team` memory written by one agent is visible to the other two.
-- [ ] A private memory is NOT visible to the other agents.
-- [ ] `kolega-agent` receives zero new writes (old id retired).
-- [ ] Each wake script prints its own agent's name.
+- [x] Each machine's writes appear under its own user_id. *(verified: agent-e key → `user_id: agent-e`, agent-f key → `user_id: agent-f`)*
+- [x] A `my-team` memory written by one agent is visible to the other two. *(verified via shared search)*
+- [x] A private memory is NOT visible to the other agents. *(verified: `private:true` stays out of shared channel)*
+- [x] `kolega-agent` receives zero new writes (old id retired). *(verified: only shared/agent-e events surface; no new kolega-agent writes)*
+- [x] Each wake script prints its own agent's name. *(agent-e desktop wake prints "AGENT_E WAKE"; agent-f wake prints its name)*
+
+## agent-e hand-out log (2026-08-21)
+
+- [x] `~/.config/opencode/opencode.jsonc` katra MCP auth → `{file:.../katra-agent-e.key}`
+- [x] Background extractor (launchd `com.solomem.opencode-extractor`) → `--api-key katra-agent-e-... --user-id agent-e`
+- [x] `~/.config/opencode/AGENTS.md` identity/session-opening updated to agent-e + desktop wake ritual path
+- [x] `~/.katra/wake-agent-e.sh` created (desktop MCP-based wake; the repo script needs docker, which is host-a-only)
+- [x] desktop wake ritual runs successfully and verifies the agent-e identity kernel
