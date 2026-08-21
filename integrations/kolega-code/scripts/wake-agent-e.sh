@@ -25,6 +25,11 @@ HOST="${KATRA_HOST:-localhost}"
 REST="http://$HOST:9012"
 MCP="http://$HOST:3112/mcp"
 KEY="${KATRA_WAKE_KEY:-}"
+# Key-file fallback (~/.katra/keys/katra-agent-e.key) — survives shell resets.
+if [ -z "$KEY" ] && [ -f "$HOME/.katra/keys/katra-agent-e.key" ]; then
+  KEY="$(cat "$HOME/.katra/keys/katra-agent-e.key" | tr -d '
+')"
+fi
 EXPECTED_NAME="agent-e"
 
 hr() { printf '%s\n' "────────────────────────────────────────"; }
