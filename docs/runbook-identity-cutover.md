@@ -25,7 +25,11 @@ agent-a's identity.
    MY_AGENT_ID=agent-f, PEER_AGENT_ID=agent-e).
 3. Install the wake ritual: copy `integrations/kolega-code/scripts/wake-agent-f.sh`
    to `~/.kolega/` and run it at every session start (mirror the agent-a
-   AGENTS.md guidance block, substituting agent-f).
+   AGENTS.md guidance block, substituting agent-f). The script is
+   remote-safe: set `KATRA_HOST=<host-a hostname/IP>` and
+   `KATRA_WAKE_KEY=<agent-f key>` in the environment (or export in
+   `~/.zshrc`). It calls the shared service over MCP with agent-f's own
+   key — no docker, no ssh, no admin key.
 4. Relaunch the Kolega-code CLI. First memory writes must land as
    `user_id: agent-f` with `shared_id: my-team`.
 
@@ -34,9 +38,19 @@ agent-a's identity.
 1. Update its session-start script config: `user_id: "agent-e"`, its own key
    (`scripts/python/opencode_session_start.py` is already agent-e-aware after
    `git pull`).
-2. Install `integrations/kolega-code/scripts/wake-agent-e.sh` and its wake
-   ritual skill (`server/src/skills/operational/agent-e-wake-ritual/`).
+2. Install `integrations/kolega-code/scripts/wake-agent-e.sh` (env:
+   `KATRA_HOST` + `KATRA_WAKE_KEY=<agent-e key>`) and its wake ritual skill
+   (`server/src/skills/operational/agent-e-wake-ritual/`).
 3. First writes must land as `user_id: agent-e`.
+
+## Cutover policy (updated after agent-f's first-run report)
+
+- **Legacy keys are rejected (401), not mapped.** The pre-cutover shared key
+  (and every BACKUP_MCP_KEYS entry) no longer authenticates. A machine that
+  still holds one gets a loud 401 until it switches to its own key.
+- **`private: true`** (top-level, both REST event bodies and MCP
+  `store_memory` arguments) opts a write out of the shared channel. Omitting
+  `shared_id` is NOT enough — the default is `my-team`.
 
 ## What each agent can see (hybrid mode)
 
