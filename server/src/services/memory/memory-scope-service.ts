@@ -15,7 +15,10 @@ import { getTenantContext } from '../../database/tenant-context.js';
  * when no user_id is supplied, so the two sides stay aligned. Reads from
  * SOLOMEM_USER_ID (set in .env) so deployments can configure it in one place.
  */
-export const DEFAULT_USER_ID = process.env.SOLOMEM_USER_ID || 'kolega-agent';
+// F3 (identity separation): the legacy pre-separation default user id was
+// migrated to 'agent-a' — deployments override via SOLOMEM_USER_ID
+// (docker-compose sets agent-a). See docs/contracts/identity-separation.md.
+export const DEFAULT_USER_ID = process.env.SOLOMEM_USER_ID || 'agent-a';
 
 export interface MemoryScopeConfig {
   mode: 'personal' | 'shared' | 'hybrid';
