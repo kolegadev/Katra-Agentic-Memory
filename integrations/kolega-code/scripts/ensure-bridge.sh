@@ -150,6 +150,12 @@ else
   bad "hooks.json registration failed"
 fi
 
+if [ "$HOST" = "localhost" ] && [ "$USER_ID" != "agent-a" ]; then
+  printf '\n  ⚠  KATRA_HOST is localhost but user_id is %s — if this machine is NOT\n' "$USER_ID"
+  printf '  ⚠  host-a, set KATRA_HOST to host-a'"'"'s address (e.g. 192.0.2.124)\n'
+  printf '  ⚠  and re-run. localhost only reaches Katra on host-a itself.\n'
+fi
+
 step "4/4 live self-test through the runner"
 RESULT=$("$HERE/.venv/bin/python" "$HERE/scripts/hook_runner.py" <<'EOF'
 {"hook_event_name":"SessionStart","session_id":"ensure-bridge-self-test"}
