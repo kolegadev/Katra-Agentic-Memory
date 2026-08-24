@@ -46,7 +46,7 @@ WAKE_DIR = os.path.expanduser("~/.katra/bulletins")
 # F3 (identity separation): the three identities first; legacy aliases
 # (OpenCoder/OpenCode/KolegaCoder/KolegaCode) kept for old messages.
 ATTN_PATTERN = re.compile(
-    r"Attention:\s*(agent-a|agent-f|agent-e|OpenCoder|OpenCode|KolegaCoder|KolegaCode)",
+    r"Attention:\s*(agent-a|agent-f|agent-e|agent-c|OpenCoder|OpenCode|KolegaCoder|KolegaCode)",
     re.IGNORECASE,
 )
 
@@ -54,6 +54,7 @@ AGENT_WAKE_FILES = {
     "agent-a": os.path.expanduser("~/.katra/bulletins/agent-a.json"),
     "agent-f": os.path.expanduser("~/.katra/bulletins/agent-f.json"),
     "agent-e": os.path.expanduser("~/.katra/bulletins/agent-e.json"),
+    "agent-c": os.path.expanduser("~/.katra/bulletins/agent-c.json"),
     "OpenCoder": os.path.expanduser("~/.katra/bulletins/opencode.json"),
     "OpenCode": os.path.expanduser("~/.katra/bulletins/opencode.json"),
     "KolegaCoder": os.path.expanduser("~/.katra/bulletins/kolegacode.json"),
@@ -149,6 +150,8 @@ def determine_target(content_preview: str) -> Optional[str]:
             return "agent-f"
         if agent.lower() == "agent-e":
             return "agent-e"
+        if agent.lower() == "agent-c":
+            return "agent-c"
         if agent.lower() in ("opencoder", "opencode"):
             return "OpenCode"
         if agent.lower() in ("kolegacoder", "kolegacode"):

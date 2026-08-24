@@ -14,6 +14,7 @@ always private; everything else defaults to shared (`my-team`).
 | `agent-a` | agent-a | this machine (loopback default) |
 | `agent-f` | agent-f | desktop trading Kolega-code |
 | `agent-e` | agent-e | desktop OpenCode desktop |
+| `agent-c` | agent-c | MacBook Pro (tailscale 100.64.0.3) |
 | `gas-law-watcher` | — | tool actor (unchanged, writes my-team) |
 
 ## F1 — Caller-bound identities (auth → user_id)

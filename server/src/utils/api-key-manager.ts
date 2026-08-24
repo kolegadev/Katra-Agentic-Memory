@@ -445,11 +445,12 @@ export async function ensureClientKeys(options: {
       changed = true;
     }
 
-    // agent-f / agent-e → freshly generated keys (printed once below).
+    // agent-f / agent-e / agent-c → freshly generated keys (printed once below).
     const freshPlaintext: Array<{ user_id: string; key: string }> = [];
     const agents: Array<{ user_id: string; display_name: string }> = [
       { user_id: 'agent-f', display_name: 'agent-f' },
       { user_id: 'agent-e', display_name: 'agent-e' },
+      { user_id: 'agent-c', display_name: 'agent-c' },
     ];
     for (const agent of agents) {
       if (byUser.has(agent.user_id)) continue;

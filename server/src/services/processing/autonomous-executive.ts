@@ -37,14 +37,14 @@ const DEFICIT_THRESHOLD = 0.3;
 const SURVIVAL_URGENCY_THRESHOLD = 0.2; // survival deficit > 0.2 → adrenaline mode
 
 /**
- * F3 (identity separation): allocation candidate set — the three identities.
+ * F3 (identity separation): allocation candidate set — the four identities.
  * agent-a is local (this machine, the executive's own user); agent-f (desktop
- * trading terminal) and agent-e (desktop OpenCode desktop) are remote peers
- * reached via bulletin. `gas-law-watcher` is deliberately absent: it is a
- * tool actor that writes shared memory but is never allocated autonomous
- * tasks.
+ * trading terminal), agent-e (desktop OpenCode desktop) and agent-c (MacBook
+ * Pro) are remote peers reached via bulletin. `gas-law-watcher` is
+ * deliberately absent: it is a tool actor that writes shared memory but is
+ * never allocated autonomous tasks.
  */
-export const ALLOCATION_CANDIDATES = ['agent-a', 'agent-f', 'agent-e'] as const;
+export const ALLOCATION_CANDIDATES = ['agent-a', 'agent-f', 'agent-e', 'agent-c'] as const;
 
 // Embedding-policy filter, kept in sync with background-processor.ts and
 // memory-integrity.ts. Facts below MIN_CONTENT_LENGTH or quality-skipped
@@ -958,6 +958,7 @@ export class AutonomousExecutive {
     if (lower.includes('agent-a')) return 'agent-a';
     if (lower.includes('agent-f')) return 'agent-f';
     if (lower.includes('agent-e')) return 'agent-e';
+    if (lower.includes('agent-c')) return 'agent-c';
     if (lower.includes('inter-agent') || lower.includes('message')) return 'agent-e';
     if (lower.includes('knowledge graph')) return 'Katra';
     if (lower.includes('entity')) return 'Katra';
