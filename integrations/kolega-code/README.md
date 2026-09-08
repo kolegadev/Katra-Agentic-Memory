@@ -20,6 +20,8 @@ the API key presented on each request — never from a client-declared
 | this machine (host-a) | agent-a | `agent-a` | admin `KATRA_API_KEY` (authenticates as trusted agent-a) |
 | desktop trading Kolega Code | agent-f | `agent-f` | `~/.katra/keys/katra-agent-f.key` |
 | desktop OpenCode desktop | agent-e | `agent-e` | `~/.katra/keys/katra-agent-e.key` |
+| MacBook Pro (agent-c) | agent-c | `agent-c` | `~/.katra/keys/katra-agent-c.key` |
+| client-mac | agent-b | `agent-b` | `~/.katra/keys/katra-agent-b.key` |
 
 Key facts:
 
@@ -246,6 +248,8 @@ and refuse to wake as the wrong identity:
 - `agent-a-wake.sh` — this machine (kept in `~/.kolega/`, outside this repo).
 - `scripts/wake-agent-f.sh` — desktop trading Kolega Code (this repo).
 - `scripts/wake-agent-e.sh` — desktop OpenCode desktop (this repo).
+- `scripts/wake-agent-c.sh` — MacBook Pro (this repo).
+- `scripts/wake-agent-b.sh` — client-mac (this repo).
 
 Each prints: the identity record (`get_my_identity`, retried 3× — on
 mismatch the script exits with a fix checklist), the latest daily journal,
