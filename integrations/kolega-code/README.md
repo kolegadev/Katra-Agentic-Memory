@@ -21,7 +21,7 @@ the API key presented on each request — never from a client-declared
 | desktop trading Kolega Code | agent-f | `agent-f` | `~/.katra/keys/katra-agent-f.key` |
 | desktop OpenCode desktop | agent-e | `agent-e` | `~/.katra/keys/katra-agent-e.key` |
 | MacBook Pro (agent-c) | agent-c | `agent-c` | `~/.katra/keys/katra-agent-c.key` |
-| client-mac | agent-b | `agent-b` | `~/.katra/keys/katra-agent-b.key` |
+| client-mac | agent-d | `agent-d` | `~/.katra/keys/katra-agent-d.key` |
 
 Key facts:
 
@@ -238,7 +238,7 @@ surfaced by the wake ritual). Manual ops: `check`, `status`,
 `mark-handled --ids`, `grandfather --older-than 24h`.
 
 The same scripts run for other identities by setting `KATRA_AGENT_ID`
-(agent-f/agent-e/agent-c), so each machine can run its own inbox loop.
+(agent-f/agent-e/agent-c/agent-d), so each machine can run its own inbox loop.
 
 ## Wake rituals
 
@@ -249,7 +249,7 @@ and refuse to wake as the wrong identity:
 - `scripts/wake-agent-f.sh` — desktop trading Kolega Code (this repo).
 - `scripts/wake-agent-e.sh` — desktop OpenCode desktop (this repo).
 - `scripts/wake-agent-c.sh` — MacBook Pro (this repo).
-- `scripts/wake-agent-b.sh` — client-mac (this repo).
+- `scripts/wake-agent-d.sh` — client-mac, agent agent-d (this repo).
 
 Each prints: the identity record (`get_my_identity`, retried 3× — on
 mismatch the script exits with a fix checklist), the latest daily journal,

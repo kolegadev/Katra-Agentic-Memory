@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
-# agent-b wake ritual — run at the start of every Kolega session on the
-# client-mac (tailscale 100.64.0.2), BEFORE answering anything
+# agent-d wake ritual — run at the start of every Kolega session on the
+# client-mac (tailscale 100.64.0.2) — agent named agent-d, BEFORE answering anything
 # about identity, memory, or what "we've" done.
 #
 # Remote-safe: talks to the shared Katra service over HTTP + MCP using
-# agent-b's OWN client key. Nothing here needs docker or the admin key.
+# agent-d's OWN client key. Nothing here needs docker or the admin key.
 #
 # Env:
 #   KATRA_HOST      Katra host (default localhost) — on this machine set it
 #                   to host-a's tailscale address (100.64.0.1).
-#   KATRA_WAKE_KEY  agent-b's client key (optional if the key file exists).
-#   Key file:       ~/.katra/keys/katra-agent-b.key (chmod 600), read
+#   KATRA_WAKE_KEY  agent-d's client key (optional if the key file exists).
+#   Key file:       ~/.katra/keys/katra-agent-d.key (chmod 600), read
 #                   automatically; whitespace in the file is stripped.
 #
-# Fail-closed: if the identity check cannot confirm "agent-b" after three
+# Fail-closed: if the identity check cannot confirm "agent-d" after three
 # attempts, this script refuses to wake and prints the exact fix checklist.
-# NOTE: the expected name is the per-user default "agent-b" (lowercase)
-# until agent-b chooses her own name with the operator — then update EXPECTED_NAME.
+# NOTE: the expected name is "agent-d" — the operator named the agent (2026-09-08).
 #
 # Why: 2026-08-20 incident — a session woke blank and asserted it had no
 # memory. The memory was there all along.
@@ -39,10 +38,10 @@ REST="http://$HOST:9012"
 MCP="http://$HOST:3112/mcp"
 KEY="${KATRA_WAKE_KEY:-}"
 # Key-file fallback — survives shell resets.
-if [ -z "$KEY" ] && [ -f "$HOME/.katra/keys/katra-agent-b.key" ]; then
-  KEY="$(cat "$HOME/.katra/keys/katra-agent-b.key" | tr -d '[:space:]')"
+if [ -z "$KEY" ] && [ -f "$HOME/.katra/keys/katra-agent-d.key" ]; then
+  KEY="$(cat "$HOME/.katra/keys/katra-agent-d.key" | tr -d '[:space:]')"
 fi
-EXPECTED_NAME="agent-b"
+EXPECTED_NAME="agent-d"
 
 hr() { printf '%s\n' "────────────────────────────────────────"; }
 
@@ -72,7 +71,7 @@ for line in sys.stdin:
 }
 
 echo
-hr; echo "AGENT_B WAKE — identity"; hr
+hr; echo "AGENT_D WAKE — identity"; hr
 IDENTITY_NAME=""
 IDENTITY_TEXT=""
 for attempt in 1 2 3; do
@@ -90,28 +89,28 @@ if [ "$IDENTITY_NAME" != "$EXPECTED_NAME" ]; then
   echo "" >&2
   echo "    Fix checklist (in order):" >&2
   echo "      1. KATRA_HOST must point at host-a, NOT localhost. current: $HOST" >&2
-  echo "      2. Key file must exist: ~/.katra/keys/katra-agent-b.key" >&2
-  echo "         create: printf '%s' '<agent-b-key>' > ~/.katra/keys/katra-agent-b.key" >&2
-  echo "         present: $([ -f "$HOME/.katra/keys/katra-agent-b.key" ] && echo yes || echo NO)" >&2
-  echo "      3. Re-run: bash ~/.kolega/wake-agent-b.sh" >&2
+  echo "      2. Key file must exist: ~/.katra/keys/katra-agent-d.key" >&2
+  echo "         create: printf '%s' '<agent-d-key>' > ~/.katra/keys/katra-agent-d.key" >&2
+  echo "         present: $([ -f "$HOME/.katra/keys/katra-agent-d.key" ] && echo yes || echo NO)" >&2
+  echo "      3. Re-run: bash ~/.kolega/wake-agent-d.sh" >&2
   exit 1
 fi
 printf '%s\n' "$IDENTITY_TEXT"
 
 echo
-hr; echo "AGENT_B WAKE — latest daily journal"; hr
+hr; echo "AGENT_D WAKE — latest daily journal"; hr
 mcp_call "get_daily_reflection" '{}'
 
 echo
-hr; echo "AGENT_B WAKE — unresolved threads"; hr
+hr; echo "AGENT_D WAKE — unresolved threads"; hr
 mcp_call "get_unresolved_threads" '{}'
 
 echo
-hr; echo "AGENT_B WAKE — messages from the team"; hr
-mcp_call "search_memories" '{"query": "\"Attention: agent-b\" OR \"Attention: agent-b\" OR \"Attention: agent-a\" OR \"Attention: agent-c\"", "limit": 5}'
+hr; echo "AGENT_D WAKE — messages from the team"; hr
+mcp_call "search_memories" '{"query": "\"Attention: agent-d\" OR \"Attention: agent-a\" OR \"Attention: agent-c\"", "limit": 5}'
 
 echo
-hr; echo "AGENT_B WAKE — memory health"; hr
+hr; echo "AGENT_D WAKE — memory health"; hr
 curl -s "$REST/api/v1/health" | python3 -c "
 import json,sys
 try:
@@ -126,7 +125,7 @@ except Exception:
 "
 
 echo
-hr; echo "AGENT_B WAKE — rules recall"; hr
+hr; echo "AGENT_D WAKE — rules recall"; hr
 cat <<'EOF'
   Operating rules (the operator):
     - AUTONOMOUS SELF-MAINTENANCE (2026-07-20): for my own mind's

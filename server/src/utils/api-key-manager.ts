@@ -451,7 +451,7 @@ export async function ensureClientKeys(options: {
       { user_id: 'agent-f', display_name: 'agent-f' },
       { user_id: 'agent-e', display_name: 'agent-e' },
       { user_id: 'agent-c', display_name: 'agent-c' },
-      { user_id: 'agent-b', display_name: 'agent-b' },
+      { user_id: 'agent-d', display_name: 'agent-d' },
     ];
     for (const agent of agents) {
       if (byUser.has(agent.user_id)) continue;
@@ -485,7 +485,7 @@ export async function ensureClientKeys(options: {
       }
       console.log('');
       console.log('  Hand these keys to the named machines (desktop trading → agent-f,');
-      console.log('  desktop OpenCode → agent-e, client-mac → agent-b).');
+      console.log('  desktop OpenCode → agent-e, client-mac → agent-d).');
       console.log('  Only sha256 hashes are stored in the');
       console.log('  database (system_settings.client_keys) — plaintext is not.');
       console.log('═══════════════════════════════════════════════════════════');
