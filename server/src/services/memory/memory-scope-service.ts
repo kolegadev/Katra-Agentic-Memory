@@ -17,7 +17,7 @@ import { getTenantContext } from '../../database/tenant-context.js';
  */
 // F3 (identity separation): the legacy pre-separation default user id was
 // migrated to 'agent-a' — deployments override via SOLOMEM_USER_ID
-// (docker-compose sets agent-a). See docs/contracts/identity-separation.md.
+// (docker-compose sets agent-a). Deployment notes live in the git-ignored private/ folder.
 export const DEFAULT_USER_ID = process.env.SOLOMEM_USER_ID || 'agent-a';
 
 export interface MemoryScopeConfig {
