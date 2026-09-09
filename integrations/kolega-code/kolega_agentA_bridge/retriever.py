@@ -256,10 +256,10 @@ class MemoryRetriever:
         messages addressed to the new names never surfaced.
         """
         attention_names = [
-            f'"Attention: {n}"' for n in ("agent-a", "agent-f", "agent-e", "KolegaCode", "KolegaCoder", "OpenCode", "OpenCoder")
+            f'"Attention: {n}"' for n in ("agent-a", "agent-f", "agent-e", "agent-c", "agent-d", "KolegaCode", "KolegaCoder", "OpenCode", "OpenCoder")
         ]
         query = " OR ".join(attention_names)
-        fallback = "Attention: agent-a OR agent-f OR agent-e OR KolegaCoder OR OpenCode"
+        fallback = "Attention: agent-a OR agent-f OR agent-e OR agent-c OR agent-d OR KolegaCoder OR OpenCode"
         try:
             messages = await client.search_memories(
                 query,
