@@ -1,8 +1,9 @@
 /**
  * Unit tests: ensureClientKeys (F1 — client_keys provisioning)
  *
- * Provisions agent-a (legacy key hash) + agent-f/agent-e (freshly generated)
- * into system_settings.client_keys. Asserts: idempotency, hashes-only in the
+ * Provisions agent-a (legacy key hash) + identities declared in
+ * KATRA_EXTRA_IDENTITIES (freshly generated) into
+ * system_settings.client_keys. Asserts: idempotency, hashes-only in the
  * database, plaintext printed exactly once, and that the stored hashes feed
  * resolveCallerIdentity end to end.
  *
@@ -49,6 +50,7 @@ describe('ensureClientKeys', () => {
     process.env.MONGODB_URI = TEST_URI;
     process.env.DATABASE_NAME = TEST_DB;
     process.env.MCP_API_KEY = LEGACY_MCP_KEY;
+    process.env.KATRA_EXTRA_IDENTITIES = 'agent-f:agent-f,agent-e:agent-e';
     try {
       const db = await connect_to_mongodb();
       mongoReady = !!db;
@@ -82,9 +84,10 @@ describe('ensureClientKeys', () => {
     delete process.env.MONGODB_URI;
     delete process.env.DATABASE_NAME;
     delete process.env.MCP_API_KEY;
+    delete process.env.KATRA_EXTRA_IDENTITIES;
   });
 
-  it('provisions agent-a (legacy hash), agent-f and agent-e entries', async (ctx) => {
+  it('provisions agent-a (legacy hash) plus the identities declared in KATRA_EXTRA_IDENTITIES', async (ctx) => {
     if (!mongoReady) return ctx.skip();
     const doc = await readStoredRecord();
     expect(doc).toBeTruthy();
@@ -100,6 +103,8 @@ describe('ensureClientKeys', () => {
     // agent-a maps to the legacy env key hash — no new key generated for agent-a.
     expect(byUser.get('agent-a')!.key_hash).toBe(hashApiKey(LEGACY_MCP_KEY));
     expect(byUser.get('agent-a')!.display_name).toBe('agent-a');
+    expect(byUser.get('agent-f')!.display_name).toBe('agent-f');
+    expect(byUser.get('agent-e')!.display_name).toBe('agent-e');
 
     // All hashes are sha256 hex digests.
     for (const r of records) {
