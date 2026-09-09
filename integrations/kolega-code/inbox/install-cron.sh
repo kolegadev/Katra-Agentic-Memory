@@ -2,10 +2,10 @@
 # Installs (idempotently) the inbox auto-reply cron entries for agent-a and
 # agent-d on host-a. Version-controlled dispatch config — see README.md.
 set -euo pipefail
-REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-SCRIPT="$REPO/scripts/agentA_inbox.py"
-AGENT_A_DIR="$REPO/inbox-agent"
-AGENT_D_DIR="$REPO/inbox-agent-agent-d"
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+SCRIPT="$REPO/integrations/kolega-code/scripts/agentA_inbox.py"
+AGENT_A_DIR="$REPO/integrations/kolega-code/inbox-agent"
+AGENT_D_DIR="$REPO/integrations/kolega-code/inbox-agent-agent-d"
 LOG_DIR="$HOME/.katra/inbox"
 AGENT_D_KEY_FILE="$HOME/.katra/keys/katra-agent-d.key"
 
