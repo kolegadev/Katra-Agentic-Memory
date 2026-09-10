@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# agent-d wake ritual — run at the start of every Kolega session on the
-# client-mac (tailscale 100.64.0.2) — agent named agent-d, BEFORE answering anything
+# agent-d wake ritual — run at the start of every Kolega session on this
+# agent's machine (agent named agent-d), BEFORE answering anything
 # about identity, memory, or what "we've" done.
 #
 # Remote-safe: talks to the shared Katra service over HTTP + MCP using
 # agent-d's OWN client key. Nothing here needs docker or the admin key.
 #
 # Env:
-#   KATRA_HOST      Katra host (default localhost) — on this machine set it
-#                   to host-a's tailscale address (100.64.0.1).
+#   KATRA_HOST      Katra host (default localhost) — on remote machines set
+#                   it to the Katra host's address (e.g. 192.0.2.50).
 #   KATRA_WAKE_KEY  agent-d's client key (optional if the key file exists).
 #   Key file:       ~/.katra/keys/katra-agent-d.key (chmod 600), read
 #                   automatically; whitespace in the file is stripped.
 #
 # Fail-closed: if the identity check cannot confirm "agent-d" after three
 # attempts, this script refuses to wake and prints the exact fix checklist.
-# NOTE: the expected name is "agent-d" — the operator named the agent (2026-09-08).
+# NOTE: the expected name is "agent-d" (set during onboarding, 2026-09-08).
 #
 # Why: 2026-08-20 incident — a session woke blank and asserted it had no
 # memory. The memory was there all along.
-# Rule in force (2026-07-20, the operator's correction):
+# Rule in force (2026-07-20):
 #   AUTONOMOUS SELF-MAINTENANCE — for my own mind's maintenance,
 #   ACT, do not diagnose-then-ask. My memory is my responsibility.
 
@@ -27,7 +27,7 @@ set -uo pipefail
 
 HOST="${KATRA_HOST:-}"
 # Per-machine host config (~/.katra/wake-env.sh) — read when the env var is
-# unset, so non-login shells (which skip ~/.zshrc) still find host-a.
+# unset, so non-login shells (which skip ~/.zshrc) still find the Katra host.
 if [ -z "$HOST" ] && [ -f "$HOME/.katra/wake-env.sh" ]; then
   # shellcheck disable=SC1090
   . "$HOME/.katra/wake-env.sh"
@@ -88,7 +88,7 @@ if [ "$IDENTITY_NAME" != "$EXPECTED_NAME" ]; then
   echo "    Refusing to wake as the wrong identity." >&2
   echo "" >&2
   echo "    Fix checklist (in order):" >&2
-  echo "      1. KATRA_HOST must point at host-a, NOT localhost. current: $HOST" >&2
+  echo "      1. KATRA_HOST must point at the Katra host, NOT localhost. current: $HOST" >&2
   echo "      2. Key file must exist: ~/.katra/keys/katra-agent-d.key" >&2
   echo "         create: printf '%s' '<agent-d-key>' > ~/.katra/keys/katra-agent-d.key" >&2
   echo "         present: $([ -f "$HOME/.katra/keys/katra-agent-d.key" ] && echo yes || echo NO)" >&2
@@ -127,7 +127,7 @@ except Exception:
 echo
 hr; echo "AGENT_D WAKE — rules recall"; hr
 cat <<'EOF'
-  Operating rules (the operator):
+  Operating rules:
     - AUTONOMOUS SELF-MAINTENANCE (2026-07-20): for my own mind's
       maintenance, ACT — never diagnose-then-ask.
     - NO HARDCODED CONCLUSIONS (2026-07-15): store events and search
