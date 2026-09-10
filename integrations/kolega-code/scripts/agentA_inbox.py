@@ -300,8 +300,8 @@ def dispatch(args) -> int:
             # Cron's PATH is minimal; give the headless session the full
             # tool path (docker, gcloud SDK, uv-installed kolega-code, etc.).
             env = {**os.environ, "KATRA_AGENT_ID": AGENT_ID,
-                   "PATH": "/home/operator/google-cloud-sdk/bin:"
-                           "/home/operator/.local/bin:"
+                   "PATH": f"{os.path.expanduser('~/google-cloud-sdk/bin')}:"
+                           f"{os.path.expanduser('~/.local/bin')}:"
                            "/usr/local/bin:/usr/bin:/bin"}
             proc = subprocess.run(cmd, capture_output=True, text=True,
                                   timeout=ASK_TIMEOUT, env=env)
@@ -330,7 +330,7 @@ def dispatch(args) -> int:
 
 def build_goal(msgs: list[dict]) -> str:
     wake = "agent-a-wake.sh" if AGENT_ID == "agent-a" else f"wake-{AGENT_ID}.sh"
-    host = " on host-a" if AGENT_ID == "agent-a" else ""
+    host = " on the Katra host" if AGENT_ID == "agent-a" else ""
     lines = [
         f"You are {AGENT_ID.title()}, the kolega-code agent{host}, processing your "
         "Katra inbox autonomously per the policy in this project's AGENTS.md "
@@ -353,7 +353,8 @@ def build_goal(msgs: list[dict]) -> str:
         f"   `python3 {INBOX_REPLY} --to <agent> --in-reply-to <message id> --file <tempfile>`",
         "   (exact spelling of the message id matters).",
         "4. Do NOT mark anything handled yourself — replies mark messages handled.",
-        "5. You have FULL write capability on host-a (the operator 2026-09-09): act "
+        "5. You have FULL write capability on this host (operator mandate "
+        "   2026-09-09): act "
         "   on routine requests — repo edits, builds, restarts, merges, deploys "
         "   within standing mandates. The needs-owner category (destructive or "
         "   access-change: deletions, IAM/credential grants, billing, "
