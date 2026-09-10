@@ -74,7 +74,7 @@ describe.skipIf(!mongoAvailable)('Vault migration (F8) — contract criteria', (
   let client: MongoClient;
   let store: VaultStore;
   const MK = generateMasterKey();
-  const TRUSTED: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const TRUSTED: CallerIdentity = { user_id: 'katra', trusted: true };
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
   const tmpFiles: string[] = [];
 
@@ -135,7 +135,7 @@ describe.skipIf(!mongoAvailable)('Vault migration (F8) — contract criteria', (
       };
       const termOnlyDoc = {
         content: 'agentmail api_key: shared with the team in the notes for now',
-        user_id: 'agent-f',
+        user_id: 'agent-a',
       };
       const unrelatedDoc = {
         content: 'the weather in Tivat today is warm and sunny',
@@ -247,7 +247,7 @@ describe.skipIf(!mongoAvailable)('Vault migration (F8) — contract criteria', (
       // value-free audit row exists
       const auditRow = await audCol().findOne({ action: 'put', secret_id: 'agent-c/agentmail-api-key' });
       expect(auditRow).not.toBeNull();
-      expect(auditRow!.actor).toBe('agent-a');
+      expect(auditRow!.actor).toBe('katra');
       expect(JSON.stringify(auditRow)).not.toContain(KEY_FILE_VALUE);
     });
 
@@ -276,7 +276,7 @@ describe.skipIf(!mongoAvailable)('Vault migration (F8) — contract criteria', (
         { content: `wifi password = ${WIFI_TOKEN} for the Tivat home network`, user_id: 'agent-c' },
         {
           content: `agentmail api_key = ${KEY_TOKEN} used by the mail sync script`,
-          user_id: 'agent-f',
+          user_id: 'agent-a',
         },
         { content: 'remember to buy milk and bread', user_id: 'agent-c' },
       ]);
@@ -442,7 +442,7 @@ describe.skipIf(!mongoAvailable)('Vault migration (F8) — contract criteria', (
       expect(openSecret(secretDoc!.envelope, 'user:agent-c', MK)).toBe(KEY_FILE_VALUE);
       const auditRow = await audCol().findOne({ action: 'put', secret_id: 'agent-c/agentmail-api-key' });
       expect(auditRow).not.toBeNull();
-      expect(auditRow!.actor).toBe('agent-a');
+      expect(auditRow!.actor).toBe('katra');
 
       // idempotent second apply: nothing new to delete, no duplicate secret row
       const second = await runMigration({ ...opts, mode: 'apply' as const });

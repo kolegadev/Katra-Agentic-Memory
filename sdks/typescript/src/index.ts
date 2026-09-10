@@ -1,12 +1,12 @@
 /**
- * agent-a SDK for TypeScript
+ * Katra SDK for TypeScript
  *
- * Typed client for the agent-a Cognitive Memory server.
+ * Typed client for the Katra Cognitive Memory server.
  * Provides access to all 29 MCP tools via a clean async API.
  *
  * @example
  * ```ts
- * import { KatraClient } from '@agent-a/sdk';
+ * import { KatraClient } from '@katra/sdk';
  *
  * const katra = new KatraClient({ url: 'http://localhost:3112' });
  *
@@ -21,7 +21,7 @@
  * console.log(health);
  * ```
  *
- * @module @agent-a/sdk
+ * @module @katra/sdk
  */
 
 export { KatraClient } from './client.js';

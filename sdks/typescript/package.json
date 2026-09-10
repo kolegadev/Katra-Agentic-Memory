@@ -1,10 +1,10 @@
 {
-  "name": "@agent-a/sdk",
+  "name": "@katra/sdk",
   "version": "1.0.0",
-  "description": "TypeScript SDK for agent-a — Cognitive Memory as a Service",
+  "description": "TypeScript SDK for Katra — Cognitive Memory as a Service",
   "type": "module",
   "license": "MIT",
-  "author": "agent-a Contributors",
+  "author": "Katra Contributors",
   "repository": {
     "type": "git",
     "url": "https://github.com/Occams-Shaver-Group/katra",

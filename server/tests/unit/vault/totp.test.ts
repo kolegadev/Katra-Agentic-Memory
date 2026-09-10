@@ -150,8 +150,8 @@ describe('totp.ts — otpauth URI format (criterion 4)', () => {
   });
 
   it('honors a custom issuer and keeps the default period/digits', () => {
-    expect(otpauthUri('agent-f', 'JBSWY3DPEHPK3PXP', 'Katra Lab')).toBe(
-      'otpauth://totp/Katra Lab:agent-f?secret=JBSWY3DPEHPK3PXP&issuer=Katra Lab&algorithm=SHA1&digits=6&period=30',
+    expect(otpauthUri('agent-a', 'JBSWY3DPEHPK3PXP', 'Katra Lab')).toBe(
+      'otpauth://totp/Katra Lab:agent-a?secret=JBSWY3DPEHPK3PXP&issuer=Katra Lab&algorithm=SHA1&digits=6&period=30',
     );
   });
 });

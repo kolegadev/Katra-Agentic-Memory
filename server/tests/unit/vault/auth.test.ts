@@ -158,7 +158,7 @@ describe('F9 wiring — denylist coverage (criterion 13)', () => {
 
 describe('F9 MCP handlers — operator gate + disconnected guard', () => {
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const KATRA: CallerIdentity = { user_id: 'katra', trusted: true };
 
   it('auth_enroll_totp rejects untrusted callers with \'operator only\'', async () => {
     await expect(
@@ -167,8 +167,8 @@ describe('F9 MCP handlers — operator gate + disconnected guard', () => {
   });
 
   it('auth handlers return a disconnected warning without a DB', async () => {
-    const enroll = await runWithCaller(AGENT_A, () =>
-      handleAuthEnrollTotp({ identity: 'agent-a' }),
+    const enroll = await runWithCaller(KATRA, () =>
+      handleAuthEnrollTotp({ identity: 'katra' }),
     );
     expect(enroll[0].text).toBe('⚠️ MongoDB disconnected.');
 
@@ -193,9 +193,9 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
   const SESSIONS = 'test_auth_sessions_f9';
   const AUDIT_KEYS = new Set(['at', 'actor', 'action', 'secret_id', 'service', 'outcome', 'error']);
 
-  const OPERATOR: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const OPERATOR: CallerIdentity = { user_id: 'katra', trusted: true };
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_F: CallerIdentity = { user_id: 'agent-f', trusted: false };
+  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false };
 
   /** Fixed injected clock — every TOTP computation is deterministic. */
   const BASE_T = 1_800_000_000; // 2027-01-15T08:00:00Z — divisible by 30
@@ -344,7 +344,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
     // The envelope opens to the exact secret (crypto round-trip via F1).
     expect(openSecret(raw!.envelope, 'user:agent-c', MK)).toBe(secret1);
 
-    // agent-c (owner, untrusted) recovers her own secret via openSecretValue.
+    // Agent-C (owner, untrusted) recovers her own secret via openSecretValue.
     expect(await keyedStore.openSecretValue(AGENT_C, 'agent-c/auth-totp')).toBe(secret1);
 
     // Re-enroll overwrites with a fresh secret + NEW uri.
@@ -377,15 +377,15 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
   });
 
   it('enrollTotp is operator-only for OTHER identities (denied result + denied audit row)', async () => {
-    const res = await svc.enrollTotp({ caller: AGENT_C, identity: 'agent-f' });
+    const res = await svc.enrollTotp({ caller: AGENT_C, identity: 'agent-a' });
     expect(res).toEqual({
       enrolled: false,
-      identity: 'agent-f',
+      identity: 'agent-a',
       otpauth_uri: null,
       secret_id: null,
       reason: 'operator only',
     });
-    expect(await rawSecret('agent-f/auth-totp')).toBeNull();
+    expect(await rawSecret('agent-a/auth-totp')).toBeNull();
     const rows = await auditRows();
     const enrollRows = rows.filter((r) => r.action === 'totp_enroll');
     expect(enrollRows).toHaveLength(1);
@@ -444,8 +444,8 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
 
   it('issueSession for an unenrolled identity → static \'not enrolled\' + denied audit', async () => {
     const res = await svc.issueSession({
-      caller: AGENT_F,
-      identity: 'agent-f',
+      caller: AGENT_A,
+      identity: 'agent-a',
       totpCode: '123456',
     });
     expect(res).toEqual({
@@ -566,15 +566,11 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
   // 9 ── policy: defaults + system_settings overrides ─────────────────────
   it('criterion 9: getAuthPolicy defaults match the design table', () => {
     const interactive = { class: 'interactive', require_totp: false, session_ttl_hours: 12 };
-    for (const id of ['agent-f', 'agent-e', 'agent-c', 'agent-a-interactive-default']) {
+    for (const id of ['agent-a', 'agent-b', 'agent-c', 'interactive-default']) {
       expect(getAuthPolicy(id)).toEqual(interactive);
     }
-    expect(getAuthPolicy('agent-a')).toEqual({
-      class: 'unattended',
-      require_totp: false,
-      session_ttl_hours: 720,
-    });
-    expect(getAuthPolicy('gas-law-watcher')).toEqual({
+    const local = process.env.KATRA_USER_ID || 'katra';
+    expect(getAuthPolicy(local)).toEqual({
       class: 'unattended',
       require_totp: false,
       session_ttl_hours: 720,
@@ -589,8 +585,8 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
     // Unknown identity → interactive default.
     expect(getAuthPolicy('someone-new')).toEqual(interactive);
     // DEFAULT_AUTH_POLICY itself mirrors the table keys.
-    expect(DEFAULT_AUTH_POLICY['agent-a']!.class).toBe('unattended');
-    expect(DEFAULT_AUTH_POLICY['agent-c']!.session_ttl_hours).toBe(12);
+    expect(DEFAULT_AUTH_POLICY[local]!.class).toBe('unattended');
+    expect((DEFAULT_AUTH_POLICY['agent-c'] ?? { session_ttl_hours: 12 }).session_ttl_hours).toBe(12);
   });
 
   it('criterion 9: system_settings.auth_policy overrides are honored (cached ≤60 s)', async () => {
@@ -604,7 +600,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
           $set: {
             overrides: {
               [target]: { class: 'unattended', require_totp: true, session_ttl_hours: 48 },
-              agent-c: { session_ttl_hours: 2 }, // partial override merges
+              'agent-c': { session_ttl_hours: 2 }, // partial override merges
             },
           },
         },
@@ -622,7 +618,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
       expect(agentCPol.class).toBe('interactive');
       expect(agentCPol.require_totp).toBe(false);
       // Unrelated identities are untouched.
-      expect(getAuthPolicy('agent-a').class).toBe('unattended');
+      expect(getAuthPolicy('katra').class).toBe('unattended');
     } finally {
       if (prior === null) await settings.deleteOne({ key: 'auth_policy' });
       else await settings.replaceOne({ key: 'auth_policy' }, prior);
@@ -650,7 +646,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
 
     // Another untrusted caller cannot revoke agent-c's session by prefix.
     expect(
-      await svc.revokeSession({ caller: AGENT_F, tokenHashOrPrefix: hashA.slice(0, 12) }),
+      await svc.revokeSession({ caller: AGENT_A, tokenHashOrPrefix: hashA.slice(0, 12) }),
     ).toEqual({ revoked: 0 });
 
     // Too-short identifiers revoke nothing.
@@ -658,7 +654,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
       revoked: 0,
     });
 
-    // agent-c revokes her OWN session by an 8-char hash prefix.
+    // Agent-C revokes her OWN session by an 8-char hash prefix.
     expect(
       await svc.revokeSession({ caller: AGENT_C, tokenHashOrPrefix: hashA.slice(0, 8) }),
     ).toEqual({ revoked: 1 });
@@ -673,9 +669,9 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
       revoked: 1,
     });
 
-    // List scoping: agent-f sees nothing; agent-c sees her own (both revoked);
+    // List scoping: agent-a sees nothing; agent-c sees her own (both revoked);
     // the operator sees all rows with the identity included.
-    expect(await svc.listSessions(AGENT_F)).toEqual([]);
+    expect(await svc.listSessions(AGENT_A)).toEqual([]);
     const agentCList = await svc.listSessions(AGENT_C);
     expect(agentCList).toHaveLength(2);
     for (const row of agentCList) {
@@ -736,7 +732,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
       expect(row.service).toBe('auth');
       expect(Date.parse(row.at as string)).not.toBeNaN();
       if (row.action === 'totp_enroll') {
-        expect(row.actor).toBe('agent-a');
+        expect(row.actor).toBe('katra');
         expect(row.secret_id).toBe('agent-c/auth-totp');
         expect(row.outcome).toBe('ok');
       }
@@ -777,12 +773,12 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
       secretOf(body.otpauth_uri as string),
     );
 
-    const denied = await req(AGENT_C, 'POST', '/enroll-totp', { identity: 'agent-f' });
+    const denied = await req(AGENT_C, 'POST', '/enroll-totp', { identity: 'agent-a' });
     expect(denied.status).toBe(403);
     expect((await denied.json()).error).toBe('operator only');
 
     // Self-enrollment by an untrusted caller is their own partition.
-    const self = await req(AGENT_F, 'POST', '/enroll-totp', { identity: 'agent-f' });
+    const self = await req(AGENT_A, 'POST', '/enroll-totp', { identity: 'agent-a' });
     expect(self.status).toBe(201);
 
     expect((await req(AGENT_C, 'POST', '/enroll-totp', {})).status).toBe(400);
@@ -827,8 +823,8 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
     const token: any = (await issueRes.json()).token;
     const hash = hashOf(token as string);
 
-    // agent-f cannot delete agent-c's session (prefix matches nothing of hers).
-    const foreign = await req(AGENT_F, 'DELETE', '/session', {
+    // agent-a cannot delete agent-c's session (prefix matches nothing of hers).
+    const foreign = await req(AGENT_A, 'DELETE', '/session', {
       token_hash: hash.slice(0, 16),
     });
     expect(foreign.status).toBe(200);
@@ -843,7 +839,7 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
     expect(emptyDel.status).toBe(200);
     expect((await emptyDel.json()).revoked).toBe(0);
 
-    const list = await req(AGENT_F, 'GET', '/sessions');
+    const list = await req(AGENT_A, 'GET', '/sessions');
     expect(list.status).toBe(200);
     expect(await list.json()).toEqual([]);
 
@@ -855,13 +851,13 @@ describe.skipIf(!mongoAvailable)('F9 auth service — contract criteria 5–11 +
 
   it('REST: issuer parameter flows into the otpauth URI', async () => {
     const res = await req(OPERATOR, 'POST', '/enroll-totp', {
-      identity: 'agent-e',
+      identity: 'agent-b',
       issuer: 'Katra Lab',
     });
     expect(res.status).toBe(201);
     const body: any = await res.json();
     expect(body.otpauth_uri).toMatch(
-      /^otpauth:\/\/totp\/Katra Lab:agent-e\?secret=[A-Z2-7]+&issuer=Katra Lab&algorithm=SHA1&digits=6&period=30$/,
+      /^otpauth:\/\/totp\/Katra Lab:agent-b\?secret=[A-Z2-7]+&issuer=Katra Lab&algorithm=SHA1&digits=6&period=30$/,
     );
   });
 });

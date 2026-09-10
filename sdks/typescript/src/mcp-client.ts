@@ -1,5 +1,5 @@
 /**
- * agent-a SDK — Low-Level MCP Client
+ * Katra SDK — Low-Level MCP Client
  *
  * Handles the MCP protocol layer: JSON-RPC framing, SSE response parsing,
  * session handshake (`initialize`), authentication, and request deduplication.
@@ -20,7 +20,7 @@ import type { MCPRequest, MCPResponse, MCPInitializeResult } from './types.js';
 
 /** Options for the low-level MCP client. */
 export interface MCPClientOptions {
-  /** Base URL of the agent-a MCP server. */
+  /** Base URL of the Katra MCP server. */
   url: string;
   /** API key (optional — only needed if the server requires auth). */
   apiKey?: string;
@@ -226,7 +226,7 @@ export class MCPClient {
       });
     } catch (err) {
       throw new KatraConnectionError(
-        `Failed to reach agent-a server at ${this.#url}`,
+        `Failed to reach Katra server at ${this.#url}`,
         { cause: err },
       );
     }
@@ -241,12 +241,12 @@ export class MCPClient {
 
     // Some servers return 405 for GET SSE (we only POST so this is unusual)
     if (res.status === 405) {
-      throw new KatraError('agent-a server does not support this request method');
+      throw new KatraError('Katra server does not support this request method');
     }
 
     if (!res.ok) {
       const text = await res.text().catch(() => res.statusText);
-      throw new KatraError(`agent-a server error (HTTP ${res.status}): ${text}`, {
+      throw new KatraError(`Katra server error (HTTP ${res.status}): ${text}`, {
         status: res.status,
       });
     }
@@ -288,7 +288,7 @@ export class MCPClient {
       return {
         jsonrpc: '2.0',
         id: requestId,
-        error: { code: -32603, message: 'Empty SSE response from agent-a' },
+        error: { code: -32603, message: 'Empty SSE response from Katra' },
       };
     }
 
