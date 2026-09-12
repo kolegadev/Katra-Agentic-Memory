@@ -235,8 +235,8 @@ describe.skipIf(!mongoAvailable)('vault capability core (F7) — contract criter
   const runId = randomBytes(4).toString('hex');
   const SECRET_VALUE = 'sk-live-capability-7a1f2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c';
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_F: CallerIdentity = { user_id: 'agent-f', trusted: false };
-  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false };
+  const KATRA: CallerIdentity = { user_id: 'katra', trusted: true };
   const PUBLIC_IP = '93.184.216.34';
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -272,7 +272,7 @@ describe.skipIf(!mongoAvailable)('vault capability core (F7) — contract criter
   /** Grant + private secret for `identity`, service-linked as requested. */
   async function grant(identity: string, service: string): Promise<void> {
     const res = await store.grantApproval({
-      caller: AGENT_A,
+      caller: KATRA,
       identity,
       service,
     });
@@ -281,7 +281,7 @@ describe.skipIf(!mongoAvailable)('vault capability core (F7) — contract criter
 
   async function putSecretFor(owner: string, tag: string): Promise<string> {
     const result = await store.putSecret({
-      caller: AGENT_A,
+      caller: KATRA,
       name: nameOf(tag),
       value: SECRET_VALUE,
       service: 'agentmail',
@@ -645,7 +645,7 @@ describe.skipIf(!mongoAvailable)('vault capability core (F7) — contract criter
   // ── Criterion 7: RBAC via openSecretValue ───────────────────────
   it('criterion 7: another user\'s private secret → blocked secret not available (no fetch)', async () => {
     await grant('agent-c', 'agentmail');
-    const otherSecret = await putSecretFor('agent-f', 'notyours');
+    const otherSecret = await putSecretFor('agent-a', 'notyours');
     const fetchSpy = mockFetch(OK_RESPONSE);
     const cap = createCapability({ store, fetchImpl: fetchSpy, resolveHost: resolveTo(PUBLIC_IP) });
 

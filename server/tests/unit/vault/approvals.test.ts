@@ -249,8 +249,8 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
   let store: VaultStore;
   let app: Hono;
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_F: CallerIdentity = { user_id: 'agent-f', trusted: false };
-  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false };
+  const KATRA: CallerIdentity = { user_id: 'katra', trusted: true };
   const DAY_30 = 30 * DAY_MS;
 
   const approvalsCol = () => db.collection(APPROVALS);
@@ -333,18 +333,18 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
     expect(await approvalDocs()).toEqual([]);
 
     // An operator row exists; untrusted re-grant + revoke must not touch it.
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
     const before = await approvalDocs();
     expect(before).toHaveLength(1);
 
     const denyGrant = await store.grantApproval({
-      caller: AGENT_F,
+      caller: AGENT_A,
       identity: 'agent-c',
       service: 'agentmail',
     });
     expect(denyGrant).toEqual({ granted: false, approval: null });
     const denyRevoke = await store.revokeApproval({
-      caller: AGENT_F,
+      caller: AGENT_A,
       identity: 'agent-c',
       service: 'agentmail',
     });
@@ -366,14 +366,14 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
       expect(['approval_grant', 'approval_revoke']).toContain(row.action);
     }
     const grantDenies = denied.filter((r) => r.action === 'approval_grant');
-    expect(grantDenies.map((r) => r.actor).sort()).toEqual(['agent-c', 'agent-f']);
-    expect(denied.filter((r) => r.action === 'approval_revoke')[0].actor).toBe('agent-f');
+    expect(grantDenies.map((r) => r.actor).sort()).toEqual(['agent-a', 'agent-c']);
+    expect(denied.filter((r) => r.action === 'approval_revoke')[0].actor).toBe('agent-a');
   });
 
   // 2 ── operator grant: active row, +30d expiry, audit ok ────────────────
   it('criterion 2: operator grant → active row with expires_at = granted_at + 30d (±60s); audit approval_grant ok', async () => {
     const res = await store.grantApproval({
-      caller: AGENT_A,
+      caller: KATRA,
       identity: 'agent-c',
       service: 'agentmail',
     });
@@ -381,7 +381,7 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
     const a = res.approval!;
     expect(a.identity).toBe('agent-c');
     expect(a.service).toBe('agentmail');
-    expect(a.granted_by).toBe('agent-a');
+    expect(a.granted_by).toBe('katra');
     expect(a.revoked_at).toBeNull();
     expect(a.status).toBe('active');
 
@@ -406,7 +406,7 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
     const audit = await auditRows();
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
-      actor: 'agent-a',
+      actor: 'katra',
       action: 'approval_grant',
       secret_id: null,
       service: 'agentmail',
@@ -415,8 +415,8 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
 
     // ttlDays override is honored.
     const short = await store.grantApproval({
-      caller: AGENT_A,
-      identity: 'agent-f',
+      caller: KATRA,
+      identity: 'agent-a',
       service: 'gcloud',
       ttlDays: 7,
     });
@@ -430,13 +430,13 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
   // 3 ── idempotent re-grant: one row, extended expires_at ────────────────
   it('criterion 3: re-granting an active (identity, service) extends expires_at on the same single row', async () => {
     const first = await store.grantApproval({
-      caller: AGENT_A,
+      caller: KATRA,
       identity: 'agent-c',
       service: 'agentmail',
     });
     await sleep(5);
     const second = await store.grantApproval({
-      caller: AGENT_A,
+      caller: KATRA,
       identity: 'agent-c',
       service: 'agentmail',
     });
@@ -456,7 +456,7 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
 
   // 4 ── hasActiveApproval: expiry / revoke / wildcard ────────────────────
   it('criterion 4: hasActiveApproval true within expiry; false after expiry (injected past expires_at); false when revoked; wildcard * true for any service', async () => {
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
     expect(await store.hasActiveApproval('agent-c', 'agentmail')).toBe(true);
 
     // Expiry: inject a past expires_at directly (contract-approved test hook).
@@ -465,42 +465,42 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
       { $set: { expires_at: new Date(Date.now() - DAY_MS).toISOString() } },
     );
     expect(await store.hasActiveApproval('agent-c', 'agentmail')).toBe(false);
-    const listed = await store.listApprovals(AGENT_A);
+    const listed = await store.listApprovals(KATRA);
     expect(listed.find((x) => x.service === 'agentmail')!.status).toBe('expired');
 
     // Revoke kills an active grant.
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
-    await store.revokeApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
+    await store.revokeApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
     expect(await store.hasActiveApproval('agent-c', 'agentmail')).toBe(false);
 
     // Wildcard '*' grants any service.
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: '*' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: '*' });
     expect(await store.hasActiveApproval('agent-c', 'gcloud')).toBe(true);
     expect(await store.hasActiveApproval('agent-c', 'agentmail')).toBe(true);
-    expect(await store.hasActiveApproval('agent-f', 'gcloud')).toBe(false); // unrelated id
+    expect(await store.hasActiveApproval('agent-a', 'gcloud')).toBe(false); // unrelated id
   });
 
   // 5 ── revoke sets revoked_at + re-grant after revoke ───────────────────
   it('criterion 5: revoke → status revoked with revoked_at; re-grant after revoke works; double revoke → {revoked:false}', async () => {
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
-    const rev = await store.revokeApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
+    const rev = await store.revokeApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
     expect(rev).toEqual({ revoked: true });
 
     const docs = await approvalDocs();
     expect(docs).toHaveLength(1);
     expect(docs[0].revoked_at).not.toBeNull();
-    const listed = await store.listApprovals(AGENT_A);
+    const listed = await store.listApprovals(KATRA);
     expect(listed[0].status).toBe('revoked');
     expect(await store.hasActiveApproval('agent-c', 'agentmail')).toBe(false);
 
     // Revoking an already-revoked row → false (+ one denied audit row).
     expect(
-      await store.revokeApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' }),
+      await store.revokeApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' }),
     ).toEqual({ revoked: false });
 
     // Re-grant after revoke: single row revived with revoked_at null.
     const regrant = await store.grantApproval({
-      caller: AGENT_A,
+      caller: KATRA,
       identity: 'agent-c',
       service: 'agentmail',
     });
@@ -515,9 +515,9 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
 
   // 6 ── listApprovals caller-scoped ──────────────────────────────────────
   it('criterion 6: listApprovals is caller-scoped — untrusted sees own identity rows only; trusted sees all', async () => {
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: '*' });
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-f', service: 'gcloud' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: '*' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-a', service: 'gcloud' });
 
     const agentCRows = await store.listApprovals(AGENT_C);
     expect(agentCRows).toHaveLength(2);
@@ -528,16 +528,16 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
       expect(Object.keys(row).sort()).toEqual([...APPROVAL_KEYS].sort());
     }
 
-    expect(await store.listApprovals(AGENT_F)).toHaveLength(1);
-    expect((await store.listApprovals(AGENT_A))).toHaveLength(3); // operator: all
+    expect(await store.listApprovals(AGENT_A)).toHaveLength(1);
+    expect((await store.listApprovals(KATRA))).toHaveLength(3); // operator: all
   });
 
   // 10 ── audit rows for approval actions: value-free, whitelist keys ─────
   it('criterion 10: approval audit rows are value-free and use only the F2 whitelist keys', async () => {
-    await store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
+    await store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
     await store.grantApproval({ caller: AGENT_C, identity: 'agent-c', service: 'agentmail' }); // denied
-    await store.revokeApproval({ caller: AGENT_A, identity: 'agent-c', service: 'agentmail' });
-    await store.revokeApproval({ caller: AGENT_F, identity: 'agent-f', service: 'gcloud' }); // denied
+    await store.revokeApproval({ caller: KATRA, identity: 'agent-c', service: 'agentmail' });
+    await store.revokeApproval({ caller: AGENT_A, identity: 'agent-a', service: 'gcloud' }); // denied
 
     const rows = await auditRows();
     expect(rows).toHaveLength(4);
@@ -577,7 +577,7 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
     expect(denied.status).toBe(403);
     expect(await approvalDocs()).toEqual([]);
 
-    const ok = await req(AGENT_A, 'POST', '/approvals', {
+    const ok = await req(KATRA, 'POST', '/approvals', {
       identity: 'agent-c',
       service: 'agentmail',
       ttlDays: 30,
@@ -607,23 +607,23 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
   });
 
   it('criterion 7b: operator DELETE → 200 {revoked:true}; GET caller-scoped', async () => {
-    await req(AGENT_A, 'POST', '/approvals', { identity: 'agent-c', service: 'agentmail' });
-    await req(AGENT_A, 'POST', '/approvals', { identity: 'agent-f', service: 'gcloud' });
+    await req(KATRA, 'POST', '/approvals', { identity: 'agent-c', service: 'agentmail' });
+    await req(KATRA, 'POST', '/approvals', { identity: 'agent-a', service: 'gcloud' });
 
     // GET is caller-scoped: agent-c (untrusted) sees only her own rows.
     const agentCList: any[] = await (await req(AGENT_C, 'GET', '/approvals')).json();
     expect(agentCList).toHaveLength(1);
     expect(agentCList[0].identity).toBe('agent-c');
     // Trusted GET sees all rows.
-    const all: any[] = await (await req(AGENT_A, 'GET', '/approvals')).json();
+    const all: any[] = await (await req(KATRA, 'GET', '/approvals')).json();
     expect(all).toHaveLength(2);
 
-    const del = await req(AGENT_A, 'DELETE', '/approvals?identity=agent-c&service=agentmail');
+    const del = await req(KATRA, 'DELETE', '/approvals?identity=agent-c&service=agentmail');
     expect(del.status).toBe(200);
     expect(await del.json()).toEqual({ revoked: true });
 
     // Revoking a non-existent grant → 403 (no active grant).
-    const ghost = await req(AGENT_A, 'DELETE', '/approvals?identity=ghost&service=agentmail');
+    const ghost = await req(KATRA, 'DELETE', '/approvals?identity=ghost&service=agentmail');
     expect(ghost.status).toBe(403);
 
     // agent-c still sees her (now revoked) row with status 'revoked'.
@@ -632,34 +632,34 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
   });
 
   it('criterion 7c: bad approval input → 400 with static errors', async () => {
-    expect((await req(AGENT_A, 'POST', '/approvals', {})).status).toBe(400);
-    expect((await req(AGENT_A, 'POST', '/approvals', { identity: 'agent-c' })).status).toBe(400);
-    expect((await req(AGENT_A, 'POST', '/approvals', { identity: 1, service: 'a' })).status).toBe(400);
+    expect((await req(KATRA, 'POST', '/approvals', {})).status).toBe(400);
+    expect((await req(KATRA, 'POST', '/approvals', { identity: 'agent-c' })).status).toBe(400);
+    expect((await req(KATRA, 'POST', '/approvals', { identity: 1, service: 'a' })).status).toBe(400);
     expect(
-      (await req(AGENT_A, 'POST', '/approvals', { identity: 'agent-c', service: 'a', ttlDays: 0 }))
+      (await req(KATRA, 'POST', '/approvals', { identity: 'agent-c', service: 'a', ttlDays: 0 }))
         .status,
     ).toBe(400);
-    expect((await req(AGENT_A, 'POST', '/approvals', 'not-an-object')).status).toBe(400);
+    expect((await req(KATRA, 'POST', '/approvals', 'not-an-object')).status).toBe(400);
     expect(
-      (await req(AGENT_A, 'DELETE', '/approvals?identity=agent-c')).status,
+      (await req(KATRA, 'DELETE', '/approvals?identity=agent-c')).status,
     ).toBe(400);
     expect(
-      (await req(AGENT_A, 'DELETE', '/approvals?service=agentmail')).status,
+      (await req(KATRA, 'DELETE', '/approvals?service=agentmail')).status,
     ).toBe(400);
   });
 
   it('validation: identity with "/" and empty identity/service are refused with static vault errors', async () => {
     await expect(
-      store.grantApproval({ caller: AGENT_A, identity: 'a/b', service: 'agentmail' }),
+      store.grantApproval({ caller: KATRA, identity: 'a/b', service: 'agentmail' }),
     ).rejects.toThrow('vault:');
     await expect(
-      store.grantApproval({ caller: AGENT_A, identity: '', service: 'agentmail' }),
+      store.grantApproval({ caller: KATRA, identity: '', service: 'agentmail' }),
     ).rejects.toThrow('vault:');
     await expect(
-      store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: '' }),
+      store.grantApproval({ caller: KATRA, identity: 'agent-c', service: '' }),
     ).rejects.toThrow('vault:');
     await expect(
-      store.grantApproval({ caller: AGENT_A, identity: 'agent-c', service: 'a', ttlDays: -1 }),
+      store.grantApproval({ caller: KATRA, identity: 'agent-c', service: 'a', ttlDays: -1 }),
     ).rejects.toThrow('vault:');
     expect(await approvalDocs()).toEqual([]);
     // Refused invalid inputs write no audit rows either.
@@ -671,7 +671,7 @@ describe.skipIf(!mongoAvailable)('vault approvals (F6) — store + REST contract
 
 describe.skipIf(!mongoAvailable)('vault approval MCP handlers — connected flow (criterion 8)', () => {
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const KATRA: CallerIdentity = { user_id: 'katra', trusted: true };
 
   const runId = randomBytes(4).toString('hex');
   const runPrefix = `f6mcp-${runId}`;
@@ -719,7 +719,7 @@ describe.skipIf(!mongoAvailable)('vault approval MCP handlers — connected flow
     // The untrusted caller IS the granted identity — list scoping must show
     // exactly their own row.
     const GRANTEE: CallerIdentity = { user_id: id, trusted: false };
-    const content = await as(AGENT_A, () =>
+    const content = await as(KATRA, () =>
       handleVaultApproveService({ identity: id, service: svc, ttlDays: 30 }),
     );
     const body = JSON.parse(textOf(content)) as { granted: boolean; approval: any };
@@ -727,7 +727,7 @@ describe.skipIf(!mongoAvailable)('vault approval MCP handlers — connected flow
     expect(body.approval).toMatchObject({
       identity: id,
       service: svc,
-      granted_by: 'agent-a',
+      granted_by: 'katra',
       status: 'active',
     });
     expect(body.approval.revoked_at).toBeNull();
@@ -741,13 +741,13 @@ describe.skipIf(!mongoAvailable)('vault approval MCP handlers — connected flow
     // Revoke + confirm.
     const rev = JSON.parse(
       textOf(
-        await as(AGENT_A, () =>
+        await as(KATRA, () =>
           handleVaultRevokeApproval({ identity: id, service: svc }),
         ),
       ),
     );
     expect(rev).toEqual({ revoked: true });
-    const afterList = JSON.parse(textOf(await as(AGENT_A, () => handleVaultListApprovals({}))));
+    const afterList = JSON.parse(textOf(await as(KATRA, () => handleVaultListApprovals({}))));
     const row = (afterList as any[]).find((x) => x.service === svc);
     expect(row.status).toBe('revoked');
   });

@@ -1,13 +1,13 @@
 /**
- * agent-a SDK — High-Level Client
+ * Katra SDK — High-Level Client
  *
  * The `KatraClient` class provides typed, ergonomic access to all 29 MCP
- * tools exposed by the agent-a cognitive memory server. It manages the MCP
+ * tools exposed by the Katra cognitive memory server. It manages the MCP
  * session handshake automatically — just construct, call a method, and go.
  *
  * @example
  * ```ts
- * import { KatraClient } from '@agent-a/sdk';
+ * import { KatraClient } from '@katra/sdk';
  *
  * const katra = new KatraClient({ url: 'http://localhost:3112', apiKey: 'sk-...' });
  *
@@ -73,10 +73,10 @@ import type {
 } from './types.js';
 
 /**
- * High-level client for the agent-a Cognitive Memory MCP server.
+ * High-level client for the Katra Cognitive Memory MCP server.
  *
  * Wraps the low-level MCP protocol details (JSON-RPC, SSE, sessions) behind
- * typed, async methods matching each of the 29 agent-a tools.
+ * typed, async methods matching each of the 29 Katra tools.
  */
 export class KatraClient {
   readonly #mcp: MCPClient;
@@ -623,7 +623,7 @@ export class KatraClient {
   // ── Response Parsers ─────────────────────────────────────────────
   //
   // Each parser extracts structured data from the text/plain MCP tool
-  // responses. The agent-a server returns Markdown-formatted responses,
+  // responses. The Katra server returns Markdown-formatted responses,
   // so we extract key fields via regex and line iteration.
 
   #parseStoreMemoryResult(text: string): StoreMemoryResult {

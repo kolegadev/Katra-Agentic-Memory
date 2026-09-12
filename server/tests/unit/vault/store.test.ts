@@ -61,8 +61,8 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
   const MK = generateMasterKey();
   const VALUE = 'sk-live-4f9c2b7a1e8d3c5f6a0b9d8e7c6f5a4b3c2d1e0f';
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_F: CallerIdentity = { user_id: 'agent-f', trusted: false };
-  const TRUSTED: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false };
+  const TRUSTED: CallerIdentity = { user_id: 'katra', trusted: true };
 
   const secretsCol = (): ReturnType<Db['collection']> => db.collection(SECRETS);
   const auditCol = (): ReturnType<Db['collection']> => db.collection(AUDIT);
@@ -112,7 +112,7 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
     const agentCList = await store.listSecrets(AGENT_C);
     expect(agentCList.map((s) => s.secret_id)).toEqual(['agent-c/agentmail-api-key']);
     expect(agentCList[0]!.service).toBe('agentmail');
-    expect(await store.listSecrets(AGENT_F)).toEqual([]);
+    expect(await store.listSecrets(AGENT_A)).toEqual([]);
   });
 
   // 2 ── team put: owner + another user both see meta; shared_id only ─────
@@ -126,7 +126,7 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
     });
     expect(res.secret_id).toBe('team:my-team/slack-token');
 
-    for (const caller of [AGENT_C, AGENT_F]) {
+    for (const caller of [AGENT_C, AGENT_A]) {
       const list = await store.listSecrets(caller);
       expect(list.map((s) => s.secret_id)).toEqual(['team:my-team/slack-token']);
       expect(list[0]!.kind).toBe('token');
@@ -140,13 +140,13 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
 
   // 3 ── IDOR: untrusted callers are always pinned to their own identity ──
   it('criterion 3: untrusted caller cannot write into another identity partition (owner.user_id === caller.user_id)', async () => {
-    // agent-f puts first under the same name; agent-c then puts the same name.
-    await store.putSecret({ caller: AGENT_F, name: 'gh-token', value: 'agent-f-token' });
+    // agent-a puts first under the same name; agent-c then puts the same name.
+    await store.putSecret({ caller: AGENT_A, name: 'gh-token', value: 'agent-a-token' });
     const agentCRes = await store.putSecret({
       caller: AGENT_C,
       name: 'gh-token',
       value: 'agent-c-token',
-      aclReaders: ['agent-f'], // untrusted grant is ignored — no cross-user spreading
+      aclReaders: ['agent-a'], // untrusted grant is ignored — no cross-user spreading
     });
     expect(agentCRes).toEqual({ secret_id: 'agent-c/gh-token', created: true });
 
@@ -154,14 +154,14 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
     const agentCRow = await rawSecret('agent-c/gh-token');
     expect(agentCRow!.owner.user_id).toBe(AGENT_C.user_id);
     expect(agentCRow!.acl.readers).toEqual([]);
-    const agentFRow = await rawSecret('agent-f/gh-token');
-    expect(agentFRow!.owner.user_id).toBe(AGENT_F.user_id);
-    expect(agentFRow!.meta.created_by).toBe('agent-f');
+    const agentARow = await rawSecret('agent-a/gh-token');
+    expect(agentARow!.owner.user_id).toBe(AGENT_A.user_id);
+    expect(agentARow!.meta.created_by).toBe('agent-a');
 
     // No cross-partition visibility:
     expect((await store.listSecrets(AGENT_C)).map((s) => s.secret_id)).toEqual(['agent-c/gh-token']);
-    expect((await store.listSecrets(AGENT_F)).map((s) => s.secret_id)).toEqual([
-      'agent-f/gh-token',
+    expect((await store.listSecrets(AGENT_A)).map((s) => s.secret_id)).toEqual([
+      'agent-a/gh-token',
     ]);
   });
 
@@ -189,7 +189,7 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
     }
     // Unknown / invisible ids are null, not an error:
     expect(await store.getSecretMeta(AGENT_C, 'agent-c/nope')).toBeNull();
-    expect(await store.getSecretMeta(AGENT_F, 'agent-c/mail')).toBeNull();
+    expect(await store.getSecretMeta(AGENT_A, 'agent-c/mail')).toBeNull();
   });
 
   // 5 ── stored envelope round-trips via F1 openSecret ────────────────────
@@ -240,7 +240,7 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
   it('criterion 7: non-owner untrusted delete is refused; owner delete removes the row', async () => {
     await store.putSecret({ caller: AGENT_C, name: 'mail', value: VALUE });
 
-    expect(await store.deleteSecret(AGENT_F, 'agent-c/mail')).toEqual({ deleted: false });
+    expect(await store.deleteSecret(AGENT_A, 'agent-c/mail')).toEqual({ deleted: false });
     expect(await rawSecret('agent-c/mail')).not.toBeNull();
 
     expect(await store.deleteSecret(AGENT_C, 'agent-c/mail')).toEqual({ deleted: true });
@@ -267,7 +267,7 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
 
     // Non-owner untrusted rotate is refused and leaves the envelope untouched:
     const beforeDeny = await rawSecret('agent-c/mail');
-    expect(await store.rotateSecret(AGENT_F, 'agent-c/mail')).toEqual({ rotated: false });
+    expect(await store.rotateSecret(AGENT_A, 'agent-c/mail')).toEqual({ rotated: false });
     const afterDeny = await rawSecret('agent-c/mail');
     expect(afterDeny!.envelope.ciphertext).toBe(beforeDeny!.envelope.ciphertext);
     expect(afterDeny!.envelope.dek_wrapped).toBe(beforeDeny!.envelope.dek_wrapped);
@@ -313,24 +313,24 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
       caller: TRUSTED,
       name: 'shared-mailbox',
       value: VALUE,
-      aclReaders: ['agent-f'],
+      aclReaders: ['agent-a'],
     });
-    expect(res.secret_id).toBe('agent-a/shared-mailbox');
+    expect(res.secret_id).toBe('katra/shared-mailbox');
 
     // Reader sees it in list:
-    const agentFList = await store.listSecrets(AGENT_F);
-    expect(agentFList.map((s) => s.secret_id)).toEqual(['agent-a/shared-mailbox']);
+    const agentAList = await store.listSecrets(AGENT_A);
+    expect(agentAList.map((s) => s.secret_id)).toEqual(['katra/shared-mailbox']);
     // Reader may open; last_used_at is set:
-    expect(await store.openSecretValue(AGENT_F, 'agent-a/shared-mailbox')).toBe(VALUE);
-    const raw = await rawSecret('agent-a/shared-mailbox');
+    expect(await store.openSecretValue(AGENT_A, 'katra/shared-mailbox')).toBe(VALUE);
+    const raw = await rawSecret('katra/shared-mailbox');
     expect(typeof raw!.meta.last_used_at).toBe('string');
     // Reader may NOT delete:
-    expect(await store.deleteSecret(AGENT_F, 'agent-a/shared-mailbox')).toEqual({
+    expect(await store.deleteSecret(AGENT_A, 'katra/shared-mailbox')).toEqual({
       deleted: false,
     });
-    expect(await rawSecret('agent-a/shared-mailbox')).not.toBeNull();
+    expect(await rawSecret('katra/shared-mailbox')).not.toBeNull();
     // Owner (trusted) can delete:
-    expect(await store.deleteSecret(TRUSTED, 'agent-a/shared-mailbox')).toEqual({
+    expect(await store.deleteSecret(TRUSTED, 'katra/shared-mailbox')).toEqual({
       deleted: true,
     });
   });
@@ -406,9 +406,9 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
   // ── extra guard: RBAC on openSecretValue for non-members ───────────────
   it('RBAC guard: an untrusted non-member may not open another identity\'s private secret', async () => {
     await store.putSecret({ caller: AGENT_C, name: 'mail', value: VALUE });
-    await expect(store.openSecretValue(AGENT_F, 'agent-c/mail')).rejects.toThrow(/vault/);
+    await expect(store.openSecretValue(AGENT_A, 'agent-c/mail')).rejects.toThrow(/vault/);
     const raw = await rawSecret('agent-c/mail');
     expect(raw!.meta.last_used_at).toBeNull();
-    expect((await store.listSecrets(AGENT_F)).length).toBe(0);
+    expect((await store.listSecrets(AGENT_A)).length).toBe(0);
   });
 });

@@ -108,8 +108,8 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
   const MK = generateMasterKey();
   const VALUE = 'sk-f3-live-9c4e2b7a1f8d3c5e6a0b9d8e7c6f5a4b3c2d1e0f';
   const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_F: CallerIdentity = { user_id: 'agent-f', trusted: false };
-  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: true };
+  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false };
+  const KATRA: CallerIdentity = { user_id: 'katra', trusted: true };
 
   let app: Hono;
   let noKeyApp: Hono;
@@ -206,26 +206,26 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
 
   // 2 ── untrusted ownerUserId override is IGNORED ────────────────
   it('criterion 2: untrusted POST with ownerUserId → ignored, owner stays caller', async () => {
-    // agent-f (untrusted) tries to create a secret owned by agent-c — the
-    // override must be ignored and the secret pinned to agent-f.
-    const res = await req(app, AGENT_F, 'POST', '/secrets', {
+    // agent-a (untrusted) tries to create a secret owned by agent-c — the
+    // override must be ignored and the secret pinned to agent-a.
+    const res = await req(app, AGENT_A, 'POST', '/secrets', {
       name: 'gh-token',
-      value: 'agent-f-token-value-1',
+      value: 'agent-a-token-value-1',
       ownerUserId: 'agent-c',
     });
     expect(res.status).toBe(201);
     const body: any = await res.json();
-    expect(body.secret_id).toBe('agent-f/gh-token');
-    const raw = await rawSecret('agent-f/gh-token');
+    expect(body.secret_id).toBe('agent-a/gh-token');
+    const raw = await rawSecret('agent-a/gh-token');
     expect(raw).not.toBeNull();
-    expect(raw!.owner.user_id).toBe('agent-f');
+    expect(raw!.owner.user_id).toBe('agent-a');
     // and nothing was created under agent-c's partition
     expect(await rawSecret('agent-c/gh-token')).toBeNull();
   });
 
   // 3 ── trusted ownerUserId override is honored ──────────────────
   it('criterion 3: trusted POST with ownerUserId agent-c → stored under agent-c', async () => {
-    const res = await req(app, AGENT_A, 'POST', '/secrets', {
+    const res = await req(app, KATRA, 'POST', '/secrets', {
       name: 'trusted-puts-for-agent-c',
       value: 'value-sealed-for-agent-c',
       ownerUserId: 'agent-c',
@@ -236,10 +236,10 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
     const raw = await rawSecret('agent-c/trusted-puts-for-agent-c');
     expect(raw).not.toBeNull();
     expect(raw!.owner.user_id).toBe('agent-c');
-    expect(raw!.meta.created_by).toBe('agent-a'); // creator is still the caller
-    // agent-c can see it; agent-f cannot.
-    const agentFList: any[] = await (await req(app, AGENT_F, 'GET', '/secrets')).json();
-    expect(agentFList.map((s) => s.secret_id)).not.toContain('agent-c/trusted-puts-for-agent-c');
+    expect(raw!.meta.created_by).toBe('katra'); // creator is still the caller
+    // Agent-C can see it; agent-a cannot.
+    const agentAList: any[] = await (await req(app, AGENT_A, 'GET', '/secrets')).json();
+    expect(agentAList.map((s) => s.secret_id)).not.toContain('agent-c/trusted-puts-for-agent-c');
   });
 
   // 4 ── list scoping: private per-caller, team shared ────────────
@@ -250,22 +250,22 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
       value: 'v2',
       scope: 'team',
     });
-    await req(app, AGENT_F, 'POST', '/secrets', { name: 'agent-f-only', value: 'v3' });
+    await req(app, AGENT_A, 'POST', '/secrets', { name: 'agent-a-only', value: 'v3' });
 
     const agentCList: any[] = await (await req(app, AGENT_C, 'GET', '/secrets')).json();
     const agentCIds = agentCList.map((s) => s.secret_id);
     expect(agentCIds).toContain('agent-c/agent-c-only');
     expect(agentCIds).toContain('team:my-team/team-token');
-    expect(agentCIds).not.toContain('agent-f/agent-f-only');
+    expect(agentCIds).not.toContain('agent-a/agent-a-only');
 
-    const agentFList: any[] = await (await req(app, AGENT_F, 'GET', '/secrets')).json();
-    const agentFIds = agentFList.map((s) => s.secret_id);
-    expect(agentFIds).toContain('agent-f/agent-f-only');
-    expect(agentFIds).toContain('team:my-team/team-token');
-    expect(agentFIds).not.toContain('agent-c/agent-c-only');
+    const agentAList: any[] = await (await req(app, AGENT_A, 'GET', '/secrets')).json();
+    const agentAIds = agentAList.map((s) => s.secret_id);
+    expect(agentAIds).toContain('agent-a/agent-a-only');
+    expect(agentAIds).toContain('team:my-team/team-token');
+    expect(agentAIds).not.toContain('agent-c/agent-c-only');
 
     // Team rows carry only shared_id, never a user_id.
-    const team = agentFList.find((s) => s.secret_id === 'team:my-team/team-token');
+    const team = agentAList.find((s) => s.secret_id === 'team:my-team/team-token');
     expect(team!.owner).toEqual({ shared_id: 'my-team' });
   });
 
@@ -300,15 +300,15 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
     });
     await req(app, AGENT_C, 'POST', '/secrets', { name: 'own-private', value: 'mine' });
 
-    // agent-f can SEE the team secret (shared scope) but does not own it.
+    // agent-a can SEE the team secret (shared scope) but does not own it.
     const teamId = 'team:my-team/team-shared';
-    const del = await req(app, AGENT_F, 'DELETE', `/secrets/${encodeURIComponent(teamId)}`);
+    const del = await req(app, AGENT_A, 'DELETE', `/secrets/${encodeURIComponent(teamId)}`);
     expect(del.status).toBe(403);
     expect(await rawSecret(teamId)).not.toBeNull();
 
     const rot = await req(
       app,
-      AGENT_F,
+      AGENT_A,
       'POST',
       `/secrets/${encodeURIComponent(teamId)}/rotate`,
     );
@@ -340,10 +340,10 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
   it('criterion 7: REST audit is actor-scoped for untrusted and unrestricted for trusted', async () => {
     const put1 = await req(app, AGENT_C, 'POST', '/secrets', { name: 'aud-a', value: 'va' });
     const put1Body: any = await put1.json();
-    const put2 = await req(app, AGENT_F, 'POST', '/secrets', { name: 'aud-b', value: 'vb' });
+    const put2 = await req(app, AGENT_A, 'POST', '/secrets', { name: 'aud-b', value: 'vb' });
     const put2Body: any = await put2.json();
     await sleep(20);
-    await req(app, AGENT_A, 'POST', '/secrets', { name: 'aud-c', value: 'vc' });
+    await req(app, KATRA, 'POST', '/secrets', { name: 'aud-c', value: 'vc' });
 
     const agentCRows: any[] = await (await req(app, AGENT_C, 'GET', '/audit')).json();
     expect(agentCRows.length).toBeGreaterThan(0);
@@ -355,12 +355,12 @@ describe.skipIf(!mongoAvailable)('vault REST routes (F3) — contract criteria',
     expect(agentCRows.map((r) => r.secret_id)).not.toContain(put2Body.secret_id);
 
     // secret_id filter narrows trusted view.
-    const agentARows: any[] = await (
-      await req(app, AGENT_A, 'GET', `/audit?secret_id=${encodeURIComponent(put2Body.secret_id)}`)
+    const katraRows: any[] = await (
+      await req(app, KATRA, 'GET', `/audit?secret_id=${encodeURIComponent(put2Body.secret_id)}`)
     ).json();
-    expect(agentARows.length).toBeGreaterThan(0);
-    for (const row of agentARows) expect(row.secret_id).toBe(put2Body.secret_id);
-    expect(agentARows.map((r) => r.actor)).toContain('agent-f');
+    expect(katraRows.length).toBeGreaterThan(0);
+    for (const row of katraRows) expect(row.secret_id).toBe(put2Body.secret_id);
+    expect(katraRows.map((r) => r.actor)).toContain('agent-a');
   });
 
   it('REST audit is newest-first', async () => {

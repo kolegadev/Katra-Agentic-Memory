@@ -93,9 +93,9 @@ describe('tamper detection — every envelope field is authenticated', () => {
 });
 
 describe('partition isolation (crypto-enforced)', () => {
-  it('a secret sealed for user:agent-c throws when opened with user:agent-f', () => {
+  it('a secret sealed for user:agent-c throws when opened with user:agent-a', () => {
     const env = sealSecret(SECRET, 'user:agent-c', MK);
-    expectVaultError(() => openSecret(env, 'user:agent-f', MK));
+    expectVaultError(() => openSecret(env, 'user:agent-a', MK));
   });
 
   it('a shared secret throws when opened with a user scope (and vice versa)', () => {
@@ -136,11 +136,11 @@ describe('non-determinism of seals, determinism of KEKs', () => {
 
   it('deriveScopeKek differs across scopes', () => {
     const user = deriveScopeKek(MK, 'user:agent-c');
-    const agent-f = deriveScopeKek(MK, 'user:agent-f');
+    const agentA = deriveScopeKek(MK, 'user:agent-a');
     const shared = deriveScopeKek(MK, 'shared:my-team');
-    expect(user).not.toEqual(agent-f);
+    expect(user).not.toEqual(agentA);
     expect(user).not.toEqual(shared);
-    expect(agent-f).not.toEqual(shared);
+    expect(agentA).not.toEqual(shared);
   });
 
   it('deriveScopeKek differs across kek_versions', () => {
@@ -258,7 +258,7 @@ describe('low-level primitives', () => {
     expectVaultError(() =>
       unwrapDek({ ...wrapped, dek_tag: flipOneByte(wrapped.dek_tag) }, kek),
     );
-    expectVaultError(() => unwrapDek(wrapped, deriveScopeKek(MK, 'user:agent-f')));
+    expectVaultError(() => unwrapDek(wrapped, deriveScopeKek(MK, 'user:agent-a')));
     expectVaultError(() => unwrapDek(wrapped, deriveScopeKek(generateMasterKey(), SCOPE)));
   });
 });
