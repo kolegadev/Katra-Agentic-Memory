@@ -29,10 +29,12 @@ function txt(result: { type: string; text: string }[]): string {
 afterEach(() => FAKE_DB.reset());
 
 describe('cognitive control MCP surface (COGNITIVE_CONTROL_ENABLED=write)', () => {
-  it('registers the thirty-eight cognitive tools (9 P1-2 + 3 P4 + 10 P5 + 9 P6 activation + 7 P8 skill gates)', () => {
+  it('registers the thirty-nine cognitive tools (9 P1-2 + 3 P4 + 10 P5 + 9 P6 activation + 7 P8 skill gates + 1 access-control)', () => {
     const names = COGNITIVE_TOOL_DEFS.map(t => t.name);
     expect(names).toEqual([
-      'create_mission_v2', 'get_mission_state', 'submit_state_delta', 'list_state_deltas',
+      'create_mission_v2', 'get_mission_state', 'submit_state_delta',
+      'set_mission_shared_id',
+      'list_state_deltas',
       'query_epistemic_ledger', 'compile_cognitive_baton', 'get_cognitive_baton',
       'checkpoint_mission', 'resume_mission',
       'create_cognitive_work_item', 'get_cognitive_queue', 'explain_scheduler_decision',

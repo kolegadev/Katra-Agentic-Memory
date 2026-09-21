@@ -12,6 +12,8 @@ import { randomUUID } from 'node:crypto';
 import type { TextContent } from '@modelcontextprotocol/sdk/types.js';
 import type { CallerIdentity } from '../../utils/caller-identity.js';
 import { get_database } from '../../database/connection.js';
+import { emitMissionEvent } from './event-rail.js';
+
 import {
   cognitiveControlMode,
   schedulerMode,
@@ -87,6 +89,16 @@ const submitStateDeltaInput = z.object({
   skills_used: z.record(z.string(), z.string()).optional(),
   baton_id: z.string().optional(),
   work_item_id: z.string().optional(),
+});
+
+const setMissionSharedIdInput = z.object({
+  mission_id: z.string(),
+  // null CLEARS it. Option C is explicitly both directions, so REMOVING a shared_id
+  // must be as expressible as adding one -- a narrowing is as much an access change
+  // as a widening, and the audit trail needs to record both.
+  shared_id: z.string().min(1).nullable(),
+  // Required. This is an access-control change, not a content edit.
+  reason: z.string().min(1).max(500),
 });
 
 const queryLedgerInput = z.object({
@@ -195,6 +207,11 @@ export const COGNITIVE_TOOL_DEFS: Array<{ name: string; description: string; inp
     name: 'submit_state_delta',
     description: 'Submit a typed state delta against base_mission_version. Validated, deduplicated by idempotency key, version-checked, merged or routed to conflict. Returns delta id and status.',
     inputSchema: zodToSchema(submitStateDeltaInput),
+  },
+  {
+    name: 'set_mission_shared_id',
+    description: "Set, change, or CLEAR a mission's shared_id -- the field that decides whether team identities can see it. Requires the mission owner or a trusted caller (operator). Recorded on the event rail.",
+    inputSchema: zodToSchema(setMissionSharedIdInput),
   },
   {
     name: 'list_state_deltas',
@@ -492,6 +509,49 @@ export async function handleCognitiveTool(
       };
       const delta = await services.deltas.submitDelta(draft, { actorId: actor });
       return text(`Delta \`${delta.delta_id}\` — status **${delta.status}** (${delta.delta_type} against base v${delta.base_mission_version})`);
+    }
+    case 'set_mission_shared_id': {
+      const input = setMissionSharedIdInput.parse(args);
+      if (mode !== 'write') return text('❌ COGNITIVE_CONTROL_ENABLED=read — writes disabled.');
+      const db = get_database();
+      const state = await db.collection('mission_states').findOne(
+        { mission_id: input.mission_id },
+        { projection: { owner_id: 1, shared_id: 1 } },
+      );
+      if (!state) return text(`❌ no such mission: ${input.mission_id}`);
+      const s = state as any;
+      // AUTHORITY -- option C, approved by the operator 2026-09-21: the mission OWNER or
+      // an OPERATOR (a trusted caller -- the same owner/operator distinction set_scheduler_mode
+      // and acknowledge_evidence already use).
+      //
+      // Deliberately STRICTER than canViewMission, and this is the whole point. That guard
+      // ends `return Boolean(s.shared_id)` -- it returns true for ANY team identity once a
+      // shared_id is set, because that is what shared_id MEANS. Reusing it here would let any
+      // identity that can merely SEE a shared mission re-scope it, i.e. widen access for
+      // others or revoke it from everyone. Read authority is not write authority.
+      const isOwner = s.owner_id === caller.user_id;
+      if (!caller.trusted && !isOwner) {
+        return text('❌ set_mission_shared_id requires the mission owner or a trusted caller (operator).');
+      }
+      const before: string | null = s.shared_id ?? null;
+      const after: string | null = input.shared_id ?? null;
+      if (before === after) {
+        return text(`ℹ️ shared_id unchanged — already ${after === null ? 'unset' : `\`${after}\``}.`);
+      }
+      await db.collection('mission_states').updateOne(
+        { mission_id: input.mission_id },
+        { $set: { shared_id: after, updated_at: new Date().toISOString() } } as any,
+      );
+      await emitMissionEvent(db, {
+        mission_id: input.mission_id,
+        event_type: 'mission.shared_id_changed',
+        summary: `${before ?? '(unset)'} -> ${after ?? '(unset)'} by ${caller.user_id} ` +
+          `(${caller.trusted ? 'operator' : 'owner'}): ${input.reason.slice(0, 200)}`,
+      });
+      return text(
+        `✅ shared_id for \`${input.mission_id}\`: ${before ?? '(unset)'} → ${after ?? '(unset)'}.\n` +
+        `Actor: ${caller.user_id} (${caller.trusted ? 'operator' : 'owner'}). Recorded on the event rail.`,
+      );
     }
     case 'list_state_deltas': {
       const input = listDeltasInput.parse(args);
