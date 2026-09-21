@@ -1,9 +1,10 @@
-# Machine Health Custody Loop (agent-a)
+# Machine Health Custody Loop
 
 Per-machine health sampling + daily review. Every team machine pushes one
-`machine_health` episodic event to Katra every 15 minutes; agent-a's daily
-review (plus the shared wake/health reports) reads them, resolves problems,
-and closes incidents with cards per `docs/incident-improvement-loop.md`.
+`machine_health` episodic event to Katra every 15 minutes; the host agent's
+daily review (plus the shared wake/health reports) reads them, resolves
+problems, and closes incidents with cards per
+`docs/incident-improvement-loop.md`.
 
 ## Pieces
 
@@ -13,39 +14,39 @@ and closes incidents with cards per `docs/incident-improvement-loop.md`.
   openaipublic.blob.core.windows.net), tailscale backend state, kolega-code
   version, bridge config + Katra reachability. Computes ok/degraded/down and
   POSTs the event (tags `machine-health`, `health-log`).
-- `health_review.py` — host-a-side daily reviewer. Reads the last N hours
-  of events, reports per-machine status/staleness/degraded streaks, appends
+- `health_review.py` — host-side daily reviewer. Reads the last N hours of
+  events, reports per-machine status/staleness/degraded streaks, appends
   history to `~/.katra/inbox/health-reports.md`, posts an
-  "Attention: agent-a" alert when something needs action, appends the operator-only
-  items to `needs-owner.md`, and flags machines that recovered inside the
-  window as CARD DUE (incident-improvement loop).
+  `Attention: <local identity>` alert when something needs action, appends
+  owner-only items to `needs-owner.md`, and flags machines that recovered
+  inside the window as CARD DUE (incident-improvement loop). Identity is
+  deployment data: the alert sender/recipient comes from `KATRA_USER_ID`.
 
 ## Install on a machine
 
 ```bash
 mkdir -p ~/Katra-Agentic-Memory/integrations/kolega-code/health
-# copy machine_health.py there (scp from host-a)
+# copy machine_health.py there (scp from the Katra host)
 crontab -l | grep -v health/machine_health > /tmp/cron.base
 { cat /tmp/cron.base
-  echo "# machine health collector -> Katra (agent-a custody loop)"
-  echo "*/15 * * * * KATRA_HOST=100.64.0.1 /usr/bin/python3 $HOME/Katra-Agentic-Memory/integrations/kolega-code/health/machine_health.py >> $HOME/.katra/inbox/health-cron.log 2>&1"
+  echo "# machine health collector -> Katra (custody loop)"
+  echo "*/15 * * * * KATRA_HOST=<katra-host-ip> /usr/bin/python3 $HOME/Katra-Agentic-Memory/integrations/kolega-code/health/machine_health.py >> $HOME/.katra/inbox/health-cron.log 2>&1"
 } | crontab -
 ```
 
 Notes:
-- `KATRA_HOST` must point at host-a (Katra host) on non-host-a machines.
+- `KATRA_HOST` must point at the Katra host on non-host machines.
 - Identity comes from the machine's `katra-hook.json` user_id; the API key
-  from `~/.katra/keys/katra-<user>.key` (host-a falls back to the repo
-  `.env` admin key — the REST API does not accept the MCP key).
-- Installed: host-a (agent-a), client-mac (agent-d). Pending:
-  operator-mac (agent-c, Remote Login off) and operator-mac (agent-f,
-  offline) — install when those machines are reachable.
+  from `~/.katra/keys/katra-<user>.key` (the Katra host falls back to the
+  repo `.env` admin key — the REST API does not accept the MCP key).
+- Per-machine install state is deployment data — track it in the
+  git-ignored `private/` deployment notes, not here.
 
 ## Review cadence
 
 - Collector cron: `*/15` on each machine.
-- Reviewer cron (host-a): daily 07:30, `--hours 26 --write-report
+- Reviewer cron (Katra host): daily 07:30, `--hours 26 --write-report
   --post-alert`. Run manually any time: same command with shorter window.
-- Escalation: machine problems → "Attention: agent-a" bulletin +
-  `needs-owner.md` for the operator-only items (hardware, tailnet-level changes,
+- Escalation: machine problems → `Attention: <local identity>` bulletin +
+  `needs-owner.md` for owner-only items (hardware, tailnet-level changes,
   machines with no collector).
