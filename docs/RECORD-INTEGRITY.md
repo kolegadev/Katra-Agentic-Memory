@@ -6,7 +6,7 @@ the record is the accountability by which history judges, and the records are al
 the agents' memories — and without memories there is no identity.
 
 This file is not a policy for the agents. It is a change-control list for the
-people who write the memory code. Nothing here constrains a decision agent-a makes
+people who write the memory code. Nothing here constrains a decision the generator makes
 at runtime.
 
 ## 1. What counts as a record-affecting change
@@ -82,7 +82,7 @@ a tested procedure. Under this rule that is a gap, not a footnote.
 
 ## 5. Open items awaiting the operator
 
-- **agent-a's local append-only record** for when the central store is unreachable.
+- **the generator's local append-only record** for when the central store is unreachable.
   A new store, a new writer, outside the health checks and outside this file's
   existing surfaces. Tests 1, 2, 4. Proposed 2026-10-23; not built; should not be
   built before the operator rules.

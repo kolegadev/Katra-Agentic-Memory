@@ -1,6 +1,6 @@
 # Plan: Offline Reconnect Agent for the workstation
 
-**Author:** agent-a · **Date:** 2026-09-05 · **Status:** RESEARCH + PLAN (not yet built)
+**Author:** the generator · **Date:** 2026-09-05 · **Status:** RESEARCH + PLAN (not yet built)
 **Requested by:** the operator — when the workstation loses internet, fall back to the local LLM already loaded on the box for exactly one task: get the machine reconnected to the router/WiFi and back to LLM inference. Use the `/loop` skill to keep retrying until success. Katra's vault already holds the router SSID/passwords. Investigate Flipper Zero / ESP32 Marauder-style WiFi capabilities to help find and connect to the local network.
 
 ---

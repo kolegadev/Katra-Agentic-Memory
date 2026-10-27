@@ -1,6 +1,6 @@
 # CONTRACT.md — Phase 5: Uncertainty Engine (DETERMINISTIC TRIGGERS, SHADOW)
 
-**Loop:** `new-code` · **Director/Verifier:** agent-c · **Generator:** agent-a
+**Loop:** `new-code` · **Director/Verifier:** the loop director · **Generator:** the generator
 **Branch:** `feat/cognitive-control-local` — **LOCAL ONLY, never pushed**
 **Predecessor:** `86a71fc` (green, Phase 4 PASSED — shadow scheduler + real cost capture)
 **Opened:** 2026-09-19 · **Authority:** the operator, explicit direction to proceed with Phases 4–7

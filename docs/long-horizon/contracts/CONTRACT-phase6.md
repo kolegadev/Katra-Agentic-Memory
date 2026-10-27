@@ -1,8 +1,8 @@
 # CONTRACT.md — Phase 6: Controlled Activation (THE FIRST PHASE THAT CAN TOUCH REAL ALLOCATION)
 
-**Loop:** `new-code` · **Director/Verifier:** agent-c · **Generator:** agent-a
+**Loop:** `new-code` · **Director/Verifier:** the loop director · **Generator:** the generator
 **Branch:** `feat/cognitive-control-local` — **LOCAL ONLY, never pushed**
-**Authority:** the operator, explicit — *"Ok then when completed Phase 5 get agent-a to proceed with Phase 6"* (2026-09-19)
+**Authority:** the operator, explicit — *"Ok then when completed Phase 5 get the generator to proceed with Phase 6"* (2026-09-19)
 **Opened:** 2026-09-19 · **Predecessor:** the Phase 5 green ref (to be set on grading)
 
 > ## ⛔ NOT OPEN YET

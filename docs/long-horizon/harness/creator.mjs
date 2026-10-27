@@ -1,7 +1,7 @@
 // Iteration 1 decisive-test harness — PHASE A: creator.
 // A fresh node process that builds mission state in REAL Katra Mongo via the
 // cognitive-control services, then exits. It prints ONLY the mission_id.
-// Harness defect fixes (agent-c review 2026-09-19):
+// Harness defect fixes (the loop director review 2026-09-19):
 //   #3 env-configurable build dir (KATRA_BUILD_DIR; default /repos/katra-server/build)
 //   #4 non-destructive .env load (never overwrite already-set vars)
 //   #1 no forced REDIS_URL (container env carries the right one)

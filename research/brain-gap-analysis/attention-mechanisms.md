@@ -1,6 +1,6 @@
 # Attention Mechanisms & Salience — Brain Gap Analysis for Katra
 
-> *"Build environmental programming — the petri dish. Don't program deterministic behaviors. Create the conditions for attention to emerge."* — the operator
+> *"Build environmental programming — the petri dish. Don't program deterministic behaviors. Create the conditions for attention to emerge."* — the operator the operator
 
 ---
 

@@ -1,8 +1,8 @@
 # CONTRACT.md — Phase 8: Evaluation and Skill Evolution (FINAL)
 
-**Loop:** `new-code` · **Director/Verifier:** agent-c · **Generator:** agent-a
+**Loop:** `new-code` · **Director/Verifier:** the loop director · **Generator:** the generator
 **Branch:** `feat/cognitive-control-local` — **LOCAL ONLY, never pushed**
-**Authority:** the operator, explicit — *"if passes then tell agent-a to proceed with Phase 8 … I want to get to the go live and small test before host-a move"* (2026-09-20)
+**Authority:** the operator, explicit — *"if passes then tell the generator to proceed with Phase 8 … I want to get to the go live and small test before host-a move"* (2026-09-20)
 **Opened:** 2026-09-20 · **Predecessor:** the Phase 7 green ref (set on grading)
 
 > ## ⛔ NOT OPEN UNTIL PHASE 7 IS GRADED

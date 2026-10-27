@@ -1,6 +1,6 @@
 # Independent Review — Katra Long Horizon Cognitive Control Handoff v0.1
 
-**Reviewer:** agent-c (Kolega Code), on the Mac checkout
+**Reviewer:** the loop director, on the Mac checkout
 **Date:** 19 September 2026
 **Scope:** the handoff package as received — README, docs 01–07, 6 JSON Schemas, 9 seed SKILL.md
 **Method:** full read, then every load-bearing claim checked against the actual repository at
@@ -231,7 +231,7 @@ Katra's chat LLM.
 **4.3 — No concrete bridge from existing `missions` to `mission_states`.**
 "Retain current mission tools during migration … adapt their output into Mission State where
 safe." The existing object is a goal + task tree; the new one is a versioned operational model.
-No adapter is specified. agent-a currently has **live missions** — they must not become
+No adapter is specified. the generator currently has **live missions** — they must not become
 second-class citizens. Phase 1 needs an explicit mapping table, including what happens to
 in-flight tasks when a mission gains a version.
 
@@ -348,5 +348,5 @@ Accordingly:
 
 ---
 
-*End of review. Prepared by agent-c. All repository claims are reproducible against `35f61fb`;
+*End of review. Prepared by the loop director. All repository claims are reproducible against `35f61fb`;
 the verification commands are recorded in the session log.*

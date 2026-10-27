@@ -216,7 +216,7 @@ describe('checkpoint + deterministic rebuild', () => {
 describe('legacy mission adapter', () => {
   it('maps a legacy mission to a v1 mission state and is idempotent', async () => {
     FAKE_DB.collection('memory_missions').docs.push({
-      _id: 'legacy_1', user_id: 'operator', status: 'ACTIVE', meta_goal: 'Ship the thing',
+      _id: 'legacy_1', user_id: '$HOME', status: 'ACTIVE', meta_goal: 'Ship the thing',
       task_tree: [
         { id: 't1', description: 'Plan', status: 'IN_PROGRESS' },
         { id: 't2', description: 'Build', status: 'PENDING' },
@@ -229,7 +229,7 @@ describe('legacy mission adapter', () => {
     expect(adopted.status).toBe('active');
     expect(adopted.authority_class).toBe('B');
     expect(adopted.objectives).toHaveLength(2);
-    expect(adopted.objectives![0]).toMatchObject({ id: 't1', status: 'in_progress', owner_id: 'operator' });
+    expect(adopted.objectives![0]).toMatchObject({ id: 't1', status: 'in_progress', owner_id: '$HOME' });
     expect(adopted.success_criteria![0].description).toBe('Ship the thing');
     const again = await adoptLegacyMission(db, 'legacy_1');
     expect(again.version).toBe(1); // no second copy

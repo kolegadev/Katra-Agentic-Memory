@@ -1,7 +1,7 @@
 # CONTRACT.md — Katra Long Horizon Cognitive Control Plane
 
-**Loop:** `new-code` · **Loop director:** agent-c (Kolega Code)
-**Generator:** agent-a (host-a) · **Verifier:** agent-c
+**Loop:** `new-code` · **Loop director:** the loop director
+**Generator:** the generator · **Verifier:** the loop director
 **Branch:** `feat/cognitive-control-local` — **LOCAL ONLY, never pushed**
 **Opened:** 2026-09-19
 **Baseline commit:** `3b8b1c5` (Generator's Phase 0–2 work, already landed)
@@ -177,9 +177,9 @@ To publish, the operator removes the hook by hand. Neither agent may grant that.
 
 ## 7. ROLE AND REVERT RULES
 
-- **Generator (agent-a):** implements against this contract, writes its own tests, reports
+- **Generator (the generator):** implements against this contract, writes its own tests, reports
   `{files_created, files_modified, tests_written, known_limitations}`.
-- **Verifier (agent-c):** does NOT see the Generator's plan — only the contract and the code.
+- **Verifier (the loop director):** does NOT see the Generator's plan — only the contract and the code.
   Runs the full suite, grades each numbered success criterion, checks for "poison" (code that
   passes tests while violating an invariant), returns `{verdict, tests_passing, tests_failing,
   contract_violations, failures}`.

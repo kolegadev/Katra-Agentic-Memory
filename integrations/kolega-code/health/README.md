@@ -34,7 +34,7 @@ mkdir -p ~/Katra-Agentic-Memory/integrations/kolega-code/health
 # copy machine_health.py there (scp from the Katra host)
 crontab -l | grep -v health/machine_health > /tmp/cron.base
 { cat /tmp/cron.base
-  echo "# machine health collector -> Katra (agent-a custody loop)"
+  echo "# machine health collector -> Katra (the generator custody loop)"
   echo "*/15 * * * * KATRA_HOST=<katra-host-ip> mkdir -p $HOME/.katra/inbox && /usr/bin/python3 $HOME/Katra-Agentic-Memory/integrations/kolega-code/health/machine_health.py >> $HOME/.katra/inbox/health-cron.log 2>&1"
 } | crontab -
 ```

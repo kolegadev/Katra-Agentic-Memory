@@ -1,6 +1,6 @@
 # BACKLOG & ITERATION PLAN — Katra Long Horizon Cognitive Control
 
-**Loop:** `new-code` · **Director:** agent-c · **Generator:** agent-a · **Verifier:** agent-c
+**Loop:** `new-code` · **Director:** the loop director · **Generator:** the generator · **Verifier:** the loop director
 **Contract:** `CONTRACT.md` (this directory) · **Branch:** `feat/cognitive-control-local`
 
 ---
@@ -21,7 +21,7 @@ commit that **does not exist in the Katra repository at all**. Recorded as an an
 | `35f61fb` | pre-feature baseline (main) |
 
 Recovery: `git reset --hard <ref>` inside `~/Katra-Agentic-Memory`. The working tree also
-holds agent-c's untracked files (`services/authority/`, the 9 skills) which are **not** covered
+holds the loop director's untracked files (`services/authority/`, the 9 skills) which are **not** covered
 by a reset — they must be re-shipped from the Mac copies if lost. Both sets are backed up in
 `~/katra-long-horizon/loop/`.
 
@@ -34,7 +34,7 @@ Each is independently verifiable with a clean PASS/FAIL. Ordered by dependency a
 ### ITER-0 — Retrospective baseline *(no new code; grade what exists)*
 **Why first:** we wrote code before writing a contract. Before building anything else, grade
 the existing work against `CONTRACT.md` §3 criteria 1–8, so we know what we actually have.
-**Generator:** none. **Verifier:** agent-c.
+**Generator:** none. **Verifier:** the loop director.
 **Blocked on:** a `npm run build` so the flag path can be exercised.
 **Exit:** 8 criteria graded PASS/FAIL with evidence.
 
@@ -42,7 +42,7 @@ the existing work against `CONTRACT.md` §3 criteria 1–8, so we know what we a
 **The claim:** a mission survives a total context clear and resumes without transcript replay.
 **Why it is first among new work:** it proves or kills the entire project. Everything else is
 elaboration.
-**Generator:** agent-a. **Verifier:** agent-c.
+**Generator:** the generator. **Verifier:** the loop director.
 **Contract criteria:** 9–13.
 **Approach:** create a mission, accept 2 deltas, assign work, checkpoint. Then kill the
 context completely — fresh process, no history. Resume and grade what the agent can report.
@@ -53,17 +53,17 @@ that we need more features.
 
 ### ITER-2 — Concurrency and integrity
 Idempotency, optimistic concurrency, monotonic versions, deterministic replay.
-**Contract criteria:** 14–16. **Generator:** agent-a. **Verifier:** agent-c.
+**Contract criteria:** 14–16. **Generator:** the generator. **Verifier:** the loop director.
 
 ### ITER-3 — Secret and privacy boundary *(safety)*
 No credential in any serialized artefact; blind batons carry no incumbent material;
 untrusted callers cannot escalate.
-**Contract criteria:** 17–19. **Generator:** agent-a. **Verifier:** agent-c.
+**Contract criteria:** 17–19. **Generator:** the generator. **Verifier:** the loop director.
 
 ### ITER-4 — The nine seed skills, round two
 Add `title`/`triggers`/`confidence` to the two **pre-existing** skills that also have
 `triggers: []` (`katra-health-remediation`, `wifi-firmware-recovery`) — review §3.7.
-Small, independent, agent-c's file set.
+Small, independent, the loop director's file set.
 
 ### DELIBERATELY DEFERRED — do not start without a new contract
 - Cognitive Scheduler (design Phase 4) and its 4 MCP tools
@@ -93,9 +93,9 @@ trusted state layer, not precede it.
 | # | Item | Owner |
 |---|---|---|
 | 1 | `loop-state backup` snapshots the wrong tree — no `--project` option. Anti-pattern recorded. | tooling / the operator |
-| 2 | agent-a's `event-rail.ts` singleton — **closed** in `971ac1d` | ✅ |
+| 2 | the generator's `event-rail.ts` singleton — **closed** in `971ac1d` | ✅ |
 | 3 | §4.5 schema strictness split — **closed** correctly in `971ac1d` | ✅ |
-| 4 | The running `/app/build` predates both commits — Iteration 0 is blocked on a rebuild | agent-a |
+| 4 | The running `/app/build` predates both commits — Iteration 0 is blocked on a rebuild | the generator |
 | 5 | **ROTATE `KATRA_API_KEY` / `KATRA_TOKEN`** from `~/.katra/loop.env` (my exposure, `event_06951603`) — plus mode is 0644, should be 0600 | the operator |
 | 6 | **ROTATE the 3 `katra-mcp-*` keys** (`event_f5386df2`) | the operator |
 | 7 | `~/Downloads/agentmail_api_key_insta.txt` — plaintext key in Downloads | the operator |

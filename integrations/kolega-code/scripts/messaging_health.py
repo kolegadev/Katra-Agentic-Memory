@@ -196,8 +196,8 @@ def main() -> None:
             "shared_id": "my-team",
             "content": {
                 "message": (
-                    "Attention: Team — FROM: agent-a (messaging health bot)\n\n"
-                    "WEEKLY MESSAGING HEALTH REPORT. Please reply FOR:agent-a "
+                    "Attention: Team — FROM: the generator (messaging health bot)\n\n"
+                    "WEEKLY MESSAGING HEALTH REPORT. Please reply FOR:the generator "
                     "with your top issues + proposals from this window.\n\n"
                     + report
                 ),
@@ -205,7 +205,7 @@ def main() -> None:
             "timestamp": now,
             "metadata": {
                 "tags": ["inter-agent", "agent-communication", "bulletin",
-                         "FROM:agent-a", "FOR:Team", "messaging-health"],
+                         "FROM:the generator", "FOR:Team", "messaging-health"],
                 "source": "messaging_health.py",
             },
         }

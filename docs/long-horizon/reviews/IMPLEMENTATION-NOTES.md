@@ -1,4 +1,4 @@
-# Long Horizon Cognitive Control — implementation notes (agent-a, 2026-09-19)
+# Long Horizon Cognitive Control — implementation notes (the generator, 2026-09-19)
 
 Local-testing implementation on host-a, branch `feat/cognitive-control-local` in
 `~/Katra-Agentic-Memory` — **never pushed** (pre-push hook blocks it mechanically).

@@ -271,7 +271,7 @@ describe('state-delta target resolution fails closed', () => {
   it('applies MISSION_STATUS_CHANGED carried in value — the only form the operation contract allows', async () => {
     // The regression: the guard required `operations[0].status`, a field the
     // operation contract (op/path/value/from) forbids, so the delta could not
-    // be expressed at all. Found by agent-a on 2026-10-21 while exercising the
+    // be expressed at all. Found by the generator on 2026-10-21 while exercising the
     // long-horizon feature — the test mission could not be closed.
     await fresh();
     const d = await deltas.submitDelta(
@@ -288,7 +288,7 @@ describe('state-delta target resolution fails closed', () => {
   it('names the allowed delta_types when it refuses an unknown one', async () => {
     // The enum IS enforced (JSON schema), but the refusal used to read "must be
     // equal to one of the allowed values" and name none of them, so the caller
-    // had to open the schema to discover the set. Reported by agent-a 2026-10-21.
+    // had to open the schema to discover the set. Reported by the generator 2026-10-21.
     await fresh();
     await expect(
       deltas.submitDelta(

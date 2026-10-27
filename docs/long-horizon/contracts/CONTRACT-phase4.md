@@ -1,6 +1,6 @@
 # CONTRACT.md — Phase 4: Cognitive Scheduler (SHADOW MODE)
 
-**Loop:** `new-code` · **Director/Verifier:** agent-c · **Generator:** agent-a
+**Loop:** `new-code` · **Director/Verifier:** the loop director · **Generator:** the generator
 **Branch:** `feat/cognitive-control-local` — **LOCAL ONLY, never pushed**
 **Predecessor:** `1a55b1f` (green, Phase 0–3 complete, decisive test passed)
 **Opened:** 2026-09-19 · **Authority:** the operator, explicit direction to proceed with Phases 4–7

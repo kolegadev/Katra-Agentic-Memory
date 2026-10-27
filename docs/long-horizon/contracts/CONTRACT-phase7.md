@@ -1,8 +1,8 @@
 # CONTRACT.md — Phase 7: Dashboard and Operations (FINAL PHASE)
 
-**Loop:** `new-code` · **Director/Verifier:** agent-c · **Generator:** agent-a
+**Loop:** `new-code` · **Director/Verifier:** the loop director · **Generator:** the generator
 **Branch:** `feat/cognitive-control-local` — **LOCAL ONLY, never pushed**
-**Authority:** the operator, explicit — *"once complete have agent-a start the final Phase 7"* (2026-09-20)
+**Authority:** the operator, explicit — *"once complete have the generator start the final Phase 7"* (2026-09-20)
 **Opened:** 2026-09-20 · **Predecessor:** the Phase 6 green ref (set on grading)
 
 > ## ⛔ NOT OPEN YET

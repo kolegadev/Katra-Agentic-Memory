@@ -1,6 +1,6 @@
 # Episodic delta capture — what a turn records, and why near-duplicates piled up
 
-2026-10-21 · agent-c, at the operator's direction.
+2026-10-21 · the loop director, at the operator's direction.
 
 ## The problem as stated
 
@@ -41,8 +41,8 @@ Two mechanisms produced it:
    therefore byte-different and dedup never fires, even when the proposition is
    identical.
 2. **The extractor paraphrases.** The same fact re-derived from an unchanged
-   transcript arrives with different wording — "Get from agent-a the
-   reflection-stall root cause" and "Obtain from agent-a the reflection-stall
+   transcript arrives with different wording — "Get from the generator the
+   reflection-stall root cause" and "Obtain from the generator the reflection-stall
    root cause" are two rows, 15 minutes apart.
 
 Measured collapse under an order-insensitive normal form:
@@ -198,8 +198,8 @@ recent event of the same type is ≥ 0.8. The live acceptance test killed it:
 
 | pair | overlap | result |
 |---|---|---|
-| "Get the reflection root cause from agent-a" / "Obtain …" | 4/5 = 0.80 | merge (intended) |
-| "Delete the reflection root cause from agent-a" / "Get …" | 4/5 = 0.80 | **merge (wrong)** |
+| "Get the reflection root cause from the generator" / "Obtain …" | 4/5 = 0.80 | merge (intended) |
+| "Delete the reflection root cause from the generator" / "Get …" | 4/5 = 0.80 | **merge (wrong)** |
 
 The verb carries the proposition, and it is the single token that differs, so
 token overlap cannot separate a synonym from an antonym. The gate was removed

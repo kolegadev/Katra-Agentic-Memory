@@ -1,6 +1,6 @@
 # Contract: offline-reconnect skill toolbox (net-agent)
 
-**Owner:** agent-a · **Date:** 2026-09-05 · **Status:** BUILT + UNIT-VERIFIED (live outage drill pending)
+**Owner:** the generator · **Date:** 2026-09-05 · **Status:** BUILT + UNIT-VERIFIED (live outage drill pending)
 **Governed by:** loop-director regime — every F-gate below has an independent test, and an independent verifier pass reviewed the whole toolbox.
 
 ## Goal (the operator's spec)
@@ -53,7 +53,7 @@ wake ritual (agent-a-wake.sh / wake-check.sh) ──offline──► same loop, 
 
 ## Installation & privileges (checked on host-a 2026-09-05)
 
-- **Katra/docker needs no sudo**: native Docker engine 29.1.3 (not colima — colima is not installed on host-a); operator is in the `docker` group.
+- **Katra/docker needs no sudo**: native Docker engine 29.1.3 (not colima — colima is not installed on host-a); $HOME is in the `docker` group.
 - The net-agent's host-network fixes (rfkill unblock, systemctl restart wpa_supplicant/NetworkManager, resolvectl, nmcli profile edits, modprobe) live **outside docker** and need root — but only once:
   - `./install.sh --user` — toolbox + user watchdog units, **no sudo**.
   - `sudo ./install.sh --grant-user $USER` — one-time NOPASSWD sudoers allowlist for exactly those commands (template in `install/net-agent-sudoers.in`, visudo-checked). After that, the loop runs fully passwordless as the user.
