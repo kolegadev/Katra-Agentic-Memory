@@ -7,9 +7,21 @@ import {
 } from '../../src/services/memory/proposition-key.js';
 
 describe('proposition keys — delta capture for distilled events', () => {
-  it('ignores word order, case and punctuation', () => {
+  it('preserves token order while ignoring case and punctuation', () => {
     expect(normalizeProposition('Get from agent-a the root cause!'))
-      .toBe(normalizeProposition('ROOT cause: get the agent-a from'));
+      .toBe(normalizeProposition('get from agent-a the ROOT cause'));
+    expect(normalizeProposition('Get from agent-a the root cause!'))
+      .not.toBe(normalizeProposition('Get the root cause from agent-a!'));
+  });
+
+  it('keeps negations and numerals distinct', () => {
+    const negated = propositionOf('goal', { description: 'The check did not fail on host-a server' });
+    const plain = propositionOf('goal', { description: 'The check did fail on host-a server' });
+    expect(negated?.key).not.toBe(plain?.key);
+
+    const one = propositionOf('goal', { description: 'Version 1 shipped on host-a server' });
+    const two = propositionOf('goal', { description: 'Version 2 shipped on host-a server' });
+    expect(one?.key).not.toBe(two?.key);
   });
 
   it('keeps different propositions apart', () => {
