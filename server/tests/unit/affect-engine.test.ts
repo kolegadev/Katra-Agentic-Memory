@@ -37,6 +37,8 @@ import {
   deriveAffect,
   selfReportTarget,
   feltLabel,
+  activationThreshold,
+  AFFECT_FELT_ACTIVATION_OFFSET,
   stimulusFromContent,
   stimulusFromToolCall,
   stimulusFromAnomaly,
@@ -604,6 +606,28 @@ describe('arousal is anchored to the identity baseline (AFFECT-6)', () => {
     expect(AFFECT_AROUSAL_SUM_MAX).toBeCloseTo(3.7, 12);
     expect(arousalOf(2.0, 1.7)).toBeCloseTo(0.982, 3);
     expect(arousalOf(0, 0)).toBeCloseTo(AFFECT_AROUSAL_FLOOR, 12);
+  });
+});
+
+describe('the activation cut is anchored too (AFFECT-6)', () => {
+  it('reproduces the published 0.6 EXACTLY at the default anchor', () => {
+    // Not "close to": the offset is derived as (side/GAIN)*atanh(0.2), so no label may move at the
+    // default anchor — a retrofit that incidentally relabels 5% of states at the boundary is not a
+    // retrofit, it is a change wearing one's clothes.
+    expect(activationThreshold()).toBeCloseTo(0.6, 12);
+    expect(AFFECT_FELT_ACTIVATION_OFFSET).toBeCloseTo(0.304098831, 9);
+    expect(feltLabel(0.5, 0.6)).toBe('focused');
+    expect(feltLabel(0.5, 0.5999)).toBe('satisfied');
+  });
+
+  it('follows the anchor instead of sitting at a fixed number', () => {
+    const drifted = { ...AFFECT_BASELINE, beta: 0.92, gamma: 0.28 };
+    expect(activationThreshold(drifted)).toBeCloseTo(0.5709, 3);
+    // The same band vector gets the same LABEL under both anchors, which is the property that was
+    // broken: before this, a drifted identity's cut stayed at 0.6 while its scale slid underneath.
+    const bands = { ...AFFECT_BASELINE, alpha_l: 1.6, alpha_r: 1.9, beta: 1.45, gamma: 0.55 };
+    expect(deriveAffect(bands).felt).toBe('focused');
+    expect(deriveAffect(bands, drifted).felt).toBe('focused');
   });
 });
 

@@ -307,7 +307,10 @@ export function deriveAffect(bands: AffectBands, baseline: AffectBands = AFFECT_
   const arousal = arousalOf(bands.beta, bands.gamma, baseline);
   const valence = Math.tanh(faa / FAA_SCALE);
   const intensity = clamp(1 - entropy / Math.log(AFFECT_BANDS.length), 0, 1);
-  return { faa, valence, arousal, entropy, intensity, felt: feltLabel(valence, arousal) };
+  return {
+    faa, valence, arousal, entropy, intensity,
+    felt: feltLabel(valence, arousal, activationThreshold(baseline)),
+  };
 }
 
 /**
@@ -385,9 +388,33 @@ export function selfReportTarget(bands: AffectBands, valence: number, arousal: n
   };
 }
 
+/**
+ * How far above its own anchor an identity must sit to count as ACTIVATED, in band units.
+ *
+ * This is not a tuned number: it is the number the original threshold already encoded. The published
+ * cut was `arousal >= 0.6`, and under the default anchor that is exactly `beta+gamma = 1.004` — i.e.
+ * the sum at which `0.5 + 0.5*tanh(GAIN*x/side) = 0.6`, which solves to `x = (side/GAIN)*atanh(0.2)`
+ * = 0.30409883108... Expressing it as an offset from the anchor reproduces 0.6 EXACTLY at the default
+ * anchor — so no label changes there, not even at the boundary — and stays meaningful for an identity
+ * whose baseline has been consolidated away from the constant, which is the point of AFFECT-6: a
+ * label must not depend on where an identity's resting point happens to sit.
+ */
+export const AFFECT_FELT_ACTIVATION_OFFSET = (() => {
+  const side = AFFECT_AROUSAL_SUM_MAX - (AFFECT_BASELINE.beta + AFFECT_BASELINE.gamma);
+  return (side / AFFECT_AROUSAL_GAIN) * atanh(0.2);
+})();
+
+/** The arousal at which a state counts as activated, for a given anchor. */
+export function activationThreshold(baseline: AffectBands = AFFECT_BASELINE): number {
+  const base = baseline.beta + baseline.gamma;
+  // Arousal reads the beta+gamma SUM, so the split is irrelevant here: put the whole offset on beta.
+  return arousalOf(base + AFFECT_FELT_ACTIVATION_OFFSET, 0, baseline);
+}
+
 /** A rendering label. Never the stored truth: the stored truth is the band vector. */
-export function feltLabel(valence: number, arousal: number): string {
-  if (arousal >= 0.6) {
+export function feltLabel(valence: number, arousal: number,
+                          threshold: number = activationThreshold()): string {
+  if (arousal >= threshold) {
     // 'frustrated' and 'alarmed' have to mean something negative. Measured live: a successful agent
     // in a fast tool loop sat at arousal 0.86 with valence -0.10 and was being labelled 'frustrated',
     // which is exactly the kind of label that makes the whole feature untrustworthy. Engaged-but-
