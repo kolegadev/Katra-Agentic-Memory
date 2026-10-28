@@ -1972,11 +1972,15 @@ async function handleStoreMemory(args: unknown): Promise<TextContent[]> {
   const wasUpdate = result && (result as any).access_count > 1;
 
   // Pin the wave signature to this fact. Fire-and-forget: the write never waits for the lane.
-  if (affectSnapshot?.enabled && insertedId) {
+  // AFFECT-6: only when the STATE MOVED, or when the lane would otherwise go silent — a pin records
+  // a state, not a write. See `shouldPin`.
+  const pinDecision = affectEngine.shouldPin(affectSnapshot);
+  if (affectSnapshot?.enabled && insertedId && pinDecision.pin) {
     void pinAffect(`katra:fact:${String(insertedId)}`, affectEngine.signatureFor(affectSnapshot),
       { user_id: userId, shared_id: sharedId || undefined })
       .then(pin => {
-        if (!pin.ok && pin.code !== 'disabled') {
+        if (pin.ok) affectEngine.markPinned(affectSnapshot);
+        else if (pin.code !== 'disabled') {
           console.warn(`[affect-pin] fact ${String(insertedId)}: ${pin.code}`);
         }
       })
