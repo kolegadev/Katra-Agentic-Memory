@@ -30,7 +30,8 @@
 import { get_database } from '../../database/connection.js';
 import { ValenceTagger } from './valence-tagger.js';
 
-export const AFFECT_ENGINE_VERSION = 'katra-affect-1';
+/** The anchor the identity's arousal is normalised against (AFFECT-6). */
+export const AFFECT_ENGINE_VERSION = 'katra-affect-2';
 
 export const AFFECT_BANDS = ['delta', 'theta', 'alpha_l', 'alpha_r', 'beta', 'gamma'] as const;
 export type AffectBand = (typeof AFFECT_BANDS)[number];
@@ -108,6 +109,50 @@ export const AFFECT_SUCCESS_CAP_OFFSET = 0.5;
  */
 export const AFFECT_PIN_SIMILARITY_MAX = 0.98;
 export const AFFECT_PIN_FORCE_INTERVAL_MS = 30 * 60_000;
+
+/**
+ * How far the resting baseline may drift from the CONSTANT, as a factor (AFFECT-7, 2026-10-28).
+ *
+ * The nightly consolidation used to set `baseline = the day's median band vector`, bounded only by
+ * the band floor and ceiling. That is not homeostasis, it is a ratchet, and it is not slow: measured
+ * on a synthetic identity taking 60 failures a day (see tests/unit/affect-ratchet.test.ts), the
+ * baseline reached the 6.0 band ceiling on DAY TWO and stopped moving:
+ *
+ *     day  1  baseline beta 2.000 gamma 1.700  arousal 0.165
+ *     day  2  baseline beta 6.000 gamma 6.000  arousal 0.201
+ *     day  3  baseline beta 6.000 gamma 6.000  arousal 0.500   <- dead from here
+ *
+ * At day 3 both bands sit AT the baseline, so beta+gamma equals the anchor exactly and the readout
+ * returns 0.500 by construction — and the span rule (`baseline +/- max(3*baseline, 1.5)`) is clamped
+ * by BAND_CEILING, so nothing can ever move it again. Three loading days permanently kill the engine
+ * for that identity, and it reports the most reassuring number on the scale while doing it.
+ *
+ * TWO BOUNDS AND A RESTORING TERM, because any one of them alone leaves the defect half-fixed:
+ *   * a step bound (MEDIAN_WEIGHT) stops one heavy day from rewriting the setpoint;
+ *   * a range bound (MAX_DRIFT) stops many heavy days from walking it anywhere at all; and
+ *   * a restoring term (RESTORE) pulls it back toward the constant on days that are NOT heavy.
+ * The third one is what makes this homeostasis rather than a bounded ratchet. `decay` pulls the
+ * BANDS toward the baseline, never toward the constant, so a quiet day produces a median equal to
+ * the baseline and a step of zero: without RESTORE the setpoint can only ever rise, just more
+ * slowly. Measured steady state: a restful day (median = constant) returns the baseline exactly to
+ * the constant, and a sustained heavy day settles where median weight and restore balance.
+ * The range is MULTIPLICATIVE, because bands are positive multiplicative quantities (the lane's own
+ * metric is a log-ratio): a baseline of 0.5 may double to 1.0 but not triple, and 0.2 may reach 0.4.
+ *
+ * The current live identity sits inside these bounds (beta 0.92 against a ceiling of 1.00, gamma
+ * 0.28 against 0.40), so this bounds the future without rewriting the present.
+ */
+export const AFFECT_BASELINE_MAX_DRIFT = 1.0;
+export const AFFECT_BASELINE_MEDIAN_WEIGHT = 0.5;
+export const AFFECT_BASELINE_RESTORE = 0.1;
+
+/** Keep a band's baseline within `constant * (1 +/- AFFECT_BASELINE_MAX_DRIFT)`. */
+function boundBaseline(band: AffectBand, value: number): number {
+  const constant = AFFECT_BASELINE[band];
+  const low = Math.max(BAND_FLOOR, constant / (1 + AFFECT_BASELINE_MAX_DRIFT));
+  const high = Math.min(BAND_CEILING, constant * (1 + AFFECT_BASELINE_MAX_DRIFT));
+  return clamp(value, Math.min(low, high), high);
+}
 
 /** How old a remembered pre-observation band vector may be before it stops describing the write. */
 const PRIOR_MAX_AGE_MS = 5000;
@@ -742,11 +787,23 @@ export class AffectEngine {
       const mid = values[Math.floor(values.length / 2)];
       if (Number.isFinite(mid)) median[band] = clamp(mid, BAND_FLOOR, BAND_CEILING);
     }
-    state.baseline = median;
+    // AFFECT-7: the setpoint moves toward the day's median, it is not REPLACED by it, and it may not
+    // leave the band around the constant. Without both bounds this walks to the ceiling and the
+    // engine dies — see AFFECT_BASELINE_MAX_DRIFT for the measured trajectory.
+    const nextBaseline: AffectBands = { ...state.baseline };
+    let moved = false;
+    for (const band of AFFECT_BANDS) {
+      const target = state.baseline[band]
+        + AFFECT_BASELINE_MEDIAN_WEIGHT * (median[band] - state.baseline[band])
+        + AFFECT_BASELINE_RESTORE * (AFFECT_BASELINE[band] - state.baseline[band]);
+      nextBaseline[band] = boundBaseline(band, target);
+      if (Math.abs(nextBaseline[band] - state.baseline[band]) > 1e-9) moved = true;
+    }
+    state.baseline = nextBaseline;
     state.trail = [];
     state.dirty = true;
     await this.persist(identity, state, true);
-    return { damped: true, baseline_moved: true };
+    return { damped: true, baseline_moved: moved };
   }
 
   /** The exact payload the wave store pins: bands plus the engine's provenance. Never a label. */
