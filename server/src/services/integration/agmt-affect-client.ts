@@ -1,7 +1,7 @@
 /**
  * AGMT affect-lane client — pin a wave signature into the acoustic store.
  *
- * The lane lives in the AGMT lite service (`agmt_affect_write`, `agmt_affect_search`,
+ * The lane lives in the AGMT service (`agmt_affect_write`, `agmt_affect_search`,
  * `agmt_affect_stats`) and is OPT-IN there too: `AGMT_AFFECT=1` on that service, or every call is an
  * unknown tool. This client mirrors that: it does nothing unless `KATRA_AFFECT_ENABLED=1`, and a
  * failure never reaches the caller — a memory write must not fail because the wave store is down.
