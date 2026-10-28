@@ -88,23 +88,23 @@ export const AFFECT_SUCCESS_GAIN = 0.35;
 export const AFFECT_SUCCESS_CAP_OFFSET = 0.5;
 
 /**
- * A pin records a STATE, not a write (AFFECT-6, 2026-10-28).
+ * Consecutive pins are de-duplicated (AFFECT-6, 2026-10-28).
  *
- * Pins used to be written on every memory event, so a lane of 33 pins was 33 samples of ONE state:
- * every one of them cleared the 0.90 resonance floor and the top hit was the same activity the query
- * was measured in. A floor that admits 100% of the lane is no longer a classifier — it is a ranker
- * wearing a classifier's name, which is the shape AFFECT-2 removed at 0.50 and this is the same
- * defect one layer up.
+ * THE JUSTIFICATION ORIGINALLY WRITTEN HERE WAS WRONG, and the correction belongs in the code rather
+ * than in a commit message nobody re-reads. I diagnosed a "degenerate lane" — a lane of 33 pins of
+ * which, I said, all 33 cleared the 0.90 resonance floor, so a floor that admitted 100% of the lane
+ * had stopped being a classifier. The measurement was an artifact of MY OWN CALL: I had passed
+ * `min_resonance: 0`, and a floor of zero admits everything by construction. Re-measured at the real
+ * default, the same lane admits 2 of 40 pins. It was never degenerate — 0.9% of its pin pairs are
+ * same-family and the median pairwise band similarity is 0.691.
  *
- * A pin is now written only when the state has actually MOVED (band similarity to the last pin below
- * `AFFECT_PIN_SIMILARITY_MAX`) or when the lane would otherwise go silent for
- * `AFFECT_PIN_FORCE_INTERVAL_MS`. The threshold is chosen against a MEASURED number rather than
- * invented: AGMT's same-family band similarity is 0.9375-0.9768 (AFFECT-2), so 0.98 sits just above
- * the top of the same-family band — the lane pins as soon as the state leaves its own family.
- *
- * READ THIS BEFORE TRUSTING AN ABSENCE: an unpinned memory does not mean "no feeling was recorded".
- * It means its state was the same as the pin written when that state was fresh. The lane holds
- * transitions, and the pin that covers a memory is the newest one at or before it.
+ * So this rule is NOT the repair of a broken floor. What it actually does is what its name says:
+ * stop writing a pin that is a near-duplicate of the one before it. `AFFECT_PIN_SIMILARITY_MAX` sits
+ * ABOVE the measured same-family band (0.9375-0.9768), i.e. similarity 0.98 is tighter than any pair
+ * the lane calls the same family, so only effectively identical consecutive states are suppressed.
+ * The cost is real — a suppressed memory is not retrievable by feeling — which is why the rule is
+ * deliberately narrow and why `AFFECT_PIN_FORCE_INTERVAL_MS` exists so the suppression can never be
+ * read as a dead writer.
  */
 export const AFFECT_PIN_SIMILARITY_MAX = 0.98;
 export const AFFECT_PIN_FORCE_INTERVAL_MS = 30 * 60_000;
