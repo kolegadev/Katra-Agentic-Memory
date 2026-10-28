@@ -641,8 +641,9 @@ describe('pin on change (AFFECT-6)', () => {
 
     engine.markPinned(first);
     const same = await engine.getState(identity);
-    // Nothing moved between the two reads, so the second write must NOT add a pin: a lane of
-    // identical states is what made all 33 pins clear the 0.90 floor at once.
+    // Nothing moved between the two reads, so the second write must NOT add a pin: this is a
+    // near-duplicate filter. It is NOT a repair for a degenerate floor — that claim was mine, it
+    // came from querying with min_resonance 0, and it is corrected in the engine's own comment.
     expect(engine.shouldPin(same)).toMatchObject({ pin: false, reason: 'unchanged' });
   });
 
