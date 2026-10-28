@@ -563,9 +563,77 @@ describe('the signature handed to the wave store', () => {
     await engine.observe(identity, stimulusFromToolCall('get_health', false));
     const state = await engine.getState(identity);
     const signature = engine.signatureFor(state);
-    expect(Object.keys(signature).sort()).toEqual(['at', 'bands', 'engine', 'source']);
+    // AFFECT-6 adds two fields and both are load-bearing: `anchor` makes the arousal number
+    // reproducible (it is a distance from the identity's own baseline), and `from` is the state
+    // immediately before this observation, which is the only way to measure what a write did.
+    expect(Object.keys(signature).sort()).toEqual(['anchor', 'at', 'bands', 'engine', 'from', 'source']);
     expect(signature.bands).toEqual(state.bands);
     expect(signature.source).toBe('katra');
+    expect(signature.anchor).toEqual({ beta: state.baseline.beta, gamma: state.baseline.gamma });
     expect(JSON.stringify(signature)).not.toContain(state.felt);
+  });
+});
+
+describe('arousal is anchored to the identity baseline (AFFECT-6)', () => {
+  const drifted = { ...AFFECT_BASELINE, beta: 0.92, gamma: 0.28 };
+
+  it('reads exactly 0.50 at whatever anchor it is given', () => {
+    expect(arousalOf(AFFECT_BASELINE.beta, AFFECT_BASELINE.gamma)).toBeCloseTo(0.5, 12);
+    expect(arousalOf(drifted.beta, drifted.gamma, drifted)).toBeCloseTo(0.5, 12);
+  });
+
+  it('no longer calls a drifted identity\'s resting state 0.66 on a scale centred at 0.50', () => {
+    // THE MEASURED DEFECT this change removes. Under the old unconditional anchor, bands that had
+    // settled at 0.92/0.28 read 0.66 at rest: 0.16 above a midpoint the identity could never
+    // occupy, so "neutral" was unreachable and every headroom claim was read off the wrong zero.
+    expect(arousalOf(0.92, 0.28)).toBeGreaterThan(0.65);
+    expect(arousalOf(0.92, 0.28, drifted)).toBeCloseTo(0.5, 12);
+  });
+
+  it('stays invertible: the target sum round-trips under a non-default anchor', () => {
+    for (const wanted of [0.1, 0.35, 0.5, 0.62, 0.8]) {
+      const sum = arousalTargetSum(wanted, drifted);
+      // Re-derive the arousal from a split of that sum, under the same anchor.
+      expect(arousalOf(sum * 0.75, sum * 0.25, drifted)).toBeCloseTo(wanted, 6);
+    }
+  });
+
+  it('leaves the default anchor bit-identical to the published constants', () => {
+    // Every number measured before 2026-10-28 was measured at the default anchor; if this drifts,
+    // those measurements silently become claims about a different formula.
+    expect(AFFECT_AROUSAL_SUM_MAX).toBeCloseTo(3.7, 12);
+    expect(arousalOf(2.0, 1.7)).toBeCloseTo(0.982, 3);
+    expect(arousalOf(0, 0)).toBeCloseTo(AFFECT_AROUSAL_FLOOR, 12);
+  });
+});
+
+describe('pin on change (AFFECT-6)', () => {
+  it('names every reason a write does or does not reach the lane', async () => {
+    const identity = fresh('test-k');
+    await engine.observe(identity, stimulusFromToolCall('get_health', true));
+    const first = await engine.getState(identity);
+    expect(engine.shouldPin({ ...first, enabled: false })).toMatchObject({ pin: false, reason: 'disabled' });
+    expect(engine.shouldPin(first)).toMatchObject({ pin: true, reason: 'first_pin' });
+
+    engine.markPinned(first);
+    const same = await engine.getState(identity);
+    // Nothing moved between the two reads, so the second write must NOT add a pin: a lane of
+    // identical states is what made all 33 pins clear the 0.90 floor at once.
+    expect(engine.shouldPin(same)).toMatchObject({ pin: false, reason: 'unchanged' });
+  });
+
+  it('pins again once the state has left its own family, and heartbeats when it has not', async () => {
+    const identity = fresh('test-l');
+    await engine.observe(identity, stimulusFromToolCall('get_health', true));
+    const first = await engine.getState(identity);
+    engine.markPinned(first);
+
+    const moved = { ...first, bands: { ...first.bands, beta: first.bands.beta * 2.5 } };
+    expect(engine.shouldPin(moved)).toMatchObject({ pin: true, reason: 'changed' });
+
+    // Silence is not evidence: unchanged, but long enough that the lane could not tell a quiet
+    // state from a dead writer.
+    const later = Date.now() + 31 * 60_000;
+    expect(engine.shouldPin(first, later)).toMatchObject({ pin: true, reason: 'interval' });
   });
 });

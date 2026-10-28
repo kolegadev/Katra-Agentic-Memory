@@ -392,14 +392,19 @@ export class EpisodicEventManager {
       // Pin the wave signature to this memory in the acoustic store. Fire-and-forget on purpose: a
       // memory write must never wait for, or fail because of, the wave lane.
       if (affectSnapshot?.enabled) {
-        void pinAffect(`katra:${insertResult.id}`, affectEngine.signatureFor(affectSnapshot),
-          { user_id: eventData.user_id, shared_id: eventData.shared_id })
-          .then(result => {
-            if (!result.ok && result.code !== 'disabled') {
-              console.warn(`[affect-pin] ${insertResult.id}: ${result.code} ${result.detail || ''}`.trim());
-            }
-          })
-          .catch(() => { /* pinAffect never throws; this is belt and braces */ });
+        // AFFECT-6: a pin records a STATE, not a write — skip it when nothing moved.
+        const pinDecision = affectEngine.shouldPin(affectSnapshot);
+        if (pinDecision.pin) {
+          void pinAffect(`katra:${insertResult.id}`, affectEngine.signatureFor(affectSnapshot),
+            { user_id: eventData.user_id, shared_id: eventData.shared_id })
+            .then(result => {
+              if (result.ok) affectEngine.markPinned(affectSnapshot);
+              else if (result.code !== 'disabled') {
+                console.warn(`[affect-pin] ${insertResult.id}: ${result.code} ${result.detail || ''}`.trim());
+              }
+            })
+            .catch(() => { /* pinAffect never throws; this is belt and braces */ });
+        }
       }
 
       // Publish to Redis for real-time inter-agent notifications

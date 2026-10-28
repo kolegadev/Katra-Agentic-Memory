@@ -67,7 +67,7 @@ export const AFFECT_AROUSAL_GAIN = 2.0;
  * beta <= 0.5 + max(3*0.5, 1.5) = 2.0 and gamma <= 0.2 + max(3*0.2, 1.5) = 1.7.
  * Published because the arousal readout is normalised against it.
  */
-export const AFFECT_AROUSAL_SUM_MAX = 3.7;
+export const AFFECT_AROUSAL_SUM_MAX = arousalSumMax(AFFECT_BASELINE);
 
 /**
  * The success channel is bounded (AFFECT-5).
@@ -88,6 +88,31 @@ export const AFFECT_SUCCESS_GAIN = 0.35;
 export const AFFECT_SUCCESS_CAP_OFFSET = 0.5;
 
 /**
+ * A pin records a STATE, not a write (AFFECT-6, 2026-10-28).
+ *
+ * Pins used to be written on every memory event, so a lane of 33 pins was 33 samples of ONE state:
+ * every one of them cleared the 0.90 resonance floor and the top hit was the same activity the query
+ * was measured in. A floor that admits 100% of the lane is no longer a classifier — it is a ranker
+ * wearing a classifier's name, which is the shape AFFECT-2 removed at 0.50 and this is the same
+ * defect one layer up.
+ *
+ * A pin is now written only when the state has actually MOVED (band similarity to the last pin below
+ * `AFFECT_PIN_SIMILARITY_MAX`) or when the lane would otherwise go silent for
+ * `AFFECT_PIN_FORCE_INTERVAL_MS`. The threshold is chosen against a MEASURED number rather than
+ * invented: AGMT's same-family band similarity is 0.9375-0.9768 (AFFECT-2), so 0.98 sits just above
+ * the top of the same-family band — the lane pins as soon as the state leaves its own family.
+ *
+ * READ THIS BEFORE TRUSTING AN ABSENCE: an unpinned memory does not mean "no feeling was recorded".
+ * It means its state was the same as the pin written when that state was fresh. The lane holds
+ * transitions, and the pin that covers a memory is the newest one at or before it.
+ */
+export const AFFECT_PIN_SIMILARITY_MAX = 0.98;
+export const AFFECT_PIN_FORCE_INTERVAL_MS = 30 * 60_000;
+
+/** How old a remembered pre-observation band vector may be before it stops describing the write. */
+const PRIOR_MAX_AGE_MS = 5000;
+
+/**
  * A state key: the identity, optionally scoped to a context (`agent#sentry-cwe`).
  *
  * The state was per identity, and an identity is not a project: a campaign running on an agent's
@@ -99,6 +124,25 @@ export function stateKey(identity: string, context?: string | null): string {
   const base = String(identity ?? '').trim();
   const scope = String(context ?? '').trim();
   return scope ? `${base}#${scope}` : base;
+}
+
+/**
+ * The campaign a PROCESS is running, when it declares one: `KATRA_AFFECT_CONTEXT`.
+ *
+ * AFFECT-5 built `context` so a campaign could keep its own state instead of voting in the
+ * identity's, and then nothing used it: the lane showed 33 pins under one identity and not a single
+ * `katra:<context>`. The reason is practical — setting it at every call site is work nobody does —
+ * so a process can now declare it once and every operation that omits an explicit context inherits
+ * it.
+ *
+ * SET IT ON THE CAMPAIGN'S OWN PROCESS, NOT ON THE SERVER. It is process-wide by design: a server
+ * that sets it detaches every identity it serves from its own state, which is the opposite of the
+ * intent and looks exactly like amnesia. An unset (or empty) value means "no campaign", and that is
+ * the default, so nothing changes for anyone who does not opt in.
+ */
+export function defaultContext(): string | null {
+  const raw = String(process.env.KATRA_AFFECT_CONTEXT || '').trim();
+  return raw ? raw.slice(0, 64) : null;
 }
 
 /** The identity part of a state key. */
@@ -178,6 +222,12 @@ export interface AffectStateSnapshot {
   context?: string | null;
   /** Who has been moving this state, most observations first. */
   contributors?: Record<string, { observations: number; successes: number; lastAt: number }>;
+  /**
+   * The band vector IMMEDIATELY BEFORE the observation this snapshot reflects (AFFECT-6). Only
+   * included when it is fresh enough to describe the write the snapshot is about; absent otherwise,
+   * because a stale "before" would be a worse lie than no "before".
+   */
+  from?: { bands: AffectBands; at: number };
 }
 
 interface UserAffect {
@@ -195,6 +245,10 @@ interface UserAffect {
   contributors: Record<string, { observations: number; successes: number; lastAt: number }>;
   /** True while a trailing flush is scheduled, so a burst schedules exactly one. */
   flushScheduled?: boolean;
+  /** The state at the moment of the last pin — the reference the pin-on-change rule compares to. */
+  lastPinned?: { bands: AffectBands; at: number };
+  /** The state immediately before the most recent observation (AFFECT-6). */
+  priorBands?: { bands: AffectBands; at: number };
 }
 
 const clamp = (value: number, low: number, high: number): number =>
@@ -203,24 +257,44 @@ const clamp = (value: number, low: number, high: number): number =>
 const floorOf = (value: number): number => (Number.isFinite(value) ? Math.max(value, 1e-9) : 1e-9);
 
 /**
+ * The highest beta+gamma the integrator can reach for a GIVEN baseline: each fast band is clamped to
+ * `baseline + max(3*baseline, 1.5)` (the span rule in `observe`), so the reachable sum is the sum of
+ * the two headrooms. At the default baseline this is 3.7, the published `AFFECT_AROUSAL_SUM_MAX`.
+ */
+export function arousalSumMax(baseline: AffectBands = AFFECT_BASELINE): number {
+  const headroom = (base: number): number => base + Math.max(3 * base, 1.5);
+  return Math.min(BAND_CEILING, headroom(baseline.beta))
+    + Math.min(BAND_CEILING, headroom(baseline.gamma));
+}
+
+/**
  * Arousal from the fast bands, normalised per side by the range that side can actually reach.
  *
  *   arousal = 0.5 + 0.5*tanh( GAIN * (beta+gamma - base) / side )
+ *   base    = baseline.beta + baseline.gamma        <- THE ANCHOR, and it is a parameter
  *   side    = base                  when beta+gamma <= base   (down to a band sum of 0)
- *           = SUM_MAX - base        when beta+gamma >  base   (up to the integrator's ceiling)
+ *           = ceiling - base        when beta+gamma >  base   (up to the integrator's ceiling)
  *
- * baseline -> exactly 0.5; a band sum of 0 -> 0.018; the ceiling -> 0.982. Monotone, continuous at
- * the baseline, and invertible, so a reader can recover the band sum from the number.
+ * At the anchor it reads exactly 0.5; a band sum of 0 reads 0.018; the ceiling reads 0.982. Monotone,
+ * continuous at the anchor, and invertible, so a reader can recover the band sum from the number.
+ *
+ * THE ANCHOR IS A PARAMETER AS OF 2026-10-28. It used to be AFFECT_BASELINE unconditionally, while
+ * the state document reported the identity's STORED baseline beside it. For an identity whose bands
+ * settle at 0.92/0.28 (sum 1.20) that put its RESTING state at 0.66 on a scale whose midpoint is
+ * labelled 0.50 — so "neutral" was unreachable, and every statement about how much headroom the
+ * success cap left was read against the wrong zero. Pass the identity's own baseline; the engine's
+ * internal call sites now do. The default is kept because the published constants and the AGMT lane
+ * share this arithmetic, and an unstored identity still has exactly the default baseline.
  */
-export function arousalOf(beta: number, gamma: number): number {
-  const base = AFFECT_BASELINE.beta + AFFECT_BASELINE.gamma;
+export function arousalOf(beta: number, gamma: number, baseline: AffectBands = AFFECT_BASELINE): number {
+  const base = baseline.beta + baseline.gamma;
   const total = beta + gamma;
-  const side = total <= base ? base : AFFECT_AROUSAL_SUM_MAX - base;
+  const side = total <= base ? base : Math.max(arousalSumMax(baseline) - base, 1e-9);
   return clamp(0.5 + 0.5 * Math.tanh((AFFECT_AROUSAL_GAIN * (total - base)) / side), 0, 1);
 }
 
 /** The published derivations. Exported so a test can pin them against the storage lane's. */
-export function deriveAffect(bands: AffectBands): {
+export function deriveAffect(bands: AffectBands, baseline: AffectBands = AFFECT_BASELINE): {
   faa: number; valence: number; arousal: number; entropy: number; intensity: number; felt: string;
 } {
   const faa = Math.log(floorOf(bands.alpha_r)) - Math.log(floorOf(bands.alpha_l));
@@ -230,10 +304,26 @@ export function deriveAffect(bands: AffectBands): {
     const share = Math.max(bands[band], 0) / total;
     if (share > 0) entropy -= share * Math.log(share);
   }
-  const arousal = arousalOf(bands.beta, bands.gamma);
+  const arousal = arousalOf(bands.beta, bands.gamma, baseline);
   const valence = Math.tanh(faa / FAA_SCALE);
   const intensity = clamp(1 - entropy / Math.log(AFFECT_BANDS.length), 0, 1);
   return { faa, valence, arousal, entropy, intensity, felt: feltLabel(valence, arousal) };
+}
+
+/**
+ * How alike two band vectors are, on the scale the lane itself ranks with:
+ * `exp(-||log-ratio|| / sqrt(6))`. 1.0 is identical. Both ends of the reference are MEASURED rather
+ * than invented — AGMT's same-family band is 0.9375-0.9768 and cross-family tops out at 0.8754
+ * (AFFECT-2) — and the pin-on-change rule is defined against those numbers, so the writer and the
+ * reader are answering one question.
+ */
+export function bandSimilarity(a: AffectBands, b: AffectBands): number {
+  let sum = 0;
+  for (const band of AFFECT_BANDS) {
+    const ratio = Math.log(floorOf(a[band]) / floorOf(b[band]));
+    sum += ratio * ratio;
+  }
+  return Math.exp(-Math.sqrt(sum) / Math.sqrt(AFFECT_BANDS.length));
 }
 
 /** tanh's inverse, written out rather than taken from the platform (lib targets vary). */
@@ -250,11 +340,11 @@ export const AFFECT_AROUSAL_FLOOR = clamp(0.5 - 0.5 * Math.tanh(AFFECT_AROUSAL_G
  * The inverse of `arousalOf`, restricted to a band SUM: the sum a report asks for when it names an
  * arousal. The beta:gamma split is not something a report can speak to, so it is not solved here.
  */
-export function arousalTargetSum(arousal: number): number {
-  const base = AFFECT_BASELINE.beta + AFFECT_BASELINE.gamma;
+export function arousalTargetSum(arousal: number, baseline: AffectBands = AFFECT_BASELINE): number {
+  const base = baseline.beta + baseline.gamma;
   const wanted = clamp(Number(arousal) || 0, AFFECT_AROUSAL_FLOOR, 0.999);
   const scaled = atanh(2 * wanted - 1) / AFFECT_AROUSAL_GAIN;
-  const side = wanted <= 0.5 ? base : AFFECT_AROUSAL_SUM_MAX - base;
+  const side = wanted <= 0.5 ? base : Math.max(arousalSumMax(baseline) - base, 1e-9);
   return Math.max(base + scaled * side, 0);
 }
 
@@ -274,16 +364,17 @@ export function arousalTargetSum(arousal: number): number {
  * the current split and takes the reported SUM. Both are exact inverses of `deriveAffect`, so the
  * target provably reads back as the state the report asked for.
  */
-export function selfReportTarget(bands: AffectBands, valence: number, arousal: number): AffectBands {
+export function selfReportTarget(bands: AffectBands, valence: number, arousal: number,
+                                 baseline: AffectBands = AFFECT_BASELINE): AffectBands {
   const wanted = clamp(Number(valence) || 0, -0.999, 0.999);
   const activation = clamp(Number(arousal) || 0, AFFECT_AROUSAL_FLOOR, 0.999);
   const ratio = Math.exp(atanh(wanted) * FAA_SCALE);
   const alphaSum = Math.max(bands.alpha_l + bands.alpha_r, 2 * BAND_FLOOR);
   const alphaRight = (alphaSum * ratio) / (1 + ratio);
-  const base = AFFECT_BASELINE.beta + AFFECT_BASELINE.gamma;
-  const activated = arousalTargetSum(activation);
+  const base = baseline.beta + baseline.gamma;
+  const activated = arousalTargetSum(activation, baseline);
   const current = bands.beta + bands.gamma;
-  const share = current > 0 ? bands.gamma / current : AFFECT_BASELINE.gamma / base;
+  const share = current > 0 ? bands.gamma / current : baseline.gamma / base;
   return {
     delta: bands.delta,
     theta: bands.theta,
@@ -379,6 +470,9 @@ export class AffectEngine {
           dirty: false,
           successWindows: {},
           contributors: (row.contributors || {}) as UserAffect['contributors'],
+          lastPinned: row.last_pinned?.bands
+            ? { bands: this.coerceBands(row.last_pinned.bands), at: Number(row.last_pinned.at) || 0 }
+            : undefined,
         });
       }
       this.loaded.add(identity);
@@ -462,12 +556,17 @@ export class AffectEngine {
   /** One observation: decay, then the shock, with the shock's norm bounded. */
   async observe(identity: string, stimulus: AffectStimulus, context?: string | null):
     Promise<AffectStateSnapshot | null> {
-    const key = stateKey(identity, context ?? stimulus.context ?? null);
+    const key = stateKey(identity, context ?? stimulus.context ?? defaultContext());
     if (!this.isEnabled(key)) return null;
     await this.initialize(key);
     const state = this.state(key);
     const now = Date.now();
     this.decay(state, now);
+
+    // AFFECT-6: where the state stood BEFORE this observation. A pin written for a memory carries
+    // both ends, so "written while already anxious" and "this is what made me anxious" stop being
+    // the same reading. Overwritten by each observation; only a fresh one is ever published.
+    state.priorBands = { bands: { ...state.bands }, at: now };
 
     const sourceId = String(stimulus.source_id || stimulus.source || 'unknown');
     const habituated = stimulus.source === 'tool_success' ? this.habituation(state, sourceId, now) : 1;
@@ -490,7 +589,7 @@ export class AffectEngine {
     // it 0.779 -> 0.951. See `selfReportTarget`.
     let step: AffectBands;
     if (stimulus.source === 'self_report') {
-      const target = selfReportTarget(state.bands, valence, arousal);
+      const target = selfReportTarget(state.bands, valence, arousal, state.baseline);
       step = { delta: 0, theta: 0, alpha_l: 0, alpha_r: 0, beta: 0, gamma: 0 };
       for (const band of AFFECT_BANDS) step[band] = weight * (target[band] - state.bands[band]);
     } else {
@@ -549,7 +648,7 @@ export class AffectEngine {
   async recordSelfReport(identity: string, valence: number, arousal: number, note?: string,
     context?: string | null):
     Promise<{ accepted: boolean; reason?: string; state: AffectStateSnapshot | null }> {
-    const key = stateKey(identity, context ?? null);
+    const key = stateKey(identity, context ?? defaultContext());
     if (!this.isEnabled(key)) {
       return { accepted: false, reason: 'the affect engine is off for this identity', state: null };
     }
@@ -575,7 +674,7 @@ export class AffectEngine {
   }
 
   async getState(identity: string, context?: string | null): Promise<AffectStateSnapshot> {
-    const key = stateKey(identity, context ?? null);
+    const key = stateKey(identity, context ?? defaultContext());
     const enabled = this.isEnabled(key);
     if (!enabled) return this.emptySnapshot(baseIdentityOf(key), false);
     await this.initialize(key);
@@ -585,7 +684,7 @@ export class AffectEngine {
   }
 
   async getTrail(identity: string, limit = 20, context?: string | null): Promise<AffectPoint[]> {
-    const key = stateKey(identity, context ?? null);
+    const key = stateKey(identity, context ?? defaultContext());
     if (!this.isEnabled(key)) return [];
     await this.initialize(key);
     const state = this.state(key);
@@ -599,7 +698,7 @@ export class AffectEngine {
    */
   async consolidate(identity: string, context?: string | null):
     Promise<{ damped: boolean; baseline_moved: boolean }> {
-    const key = stateKey(identity, context ?? null);
+    const key = stateKey(identity, context ?? defaultContext());
     if (!this.isEnabled(key)) return { damped: false, baseline_moved: false };
     await this.initialize(key);
     const state = this.state(key);
@@ -625,18 +724,60 @@ export class AffectEngine {
 
   /** The exact payload the wave store pins: bands plus the engine's provenance. Never a label. */
   signatureFor(snapshot: AffectStateSnapshot): Record<string, unknown> {
-    return {
+    const payload: Record<string, unknown> = {
       bands: { ...snapshot.bands },
       engine: AFFECT_ENGINE_VERSION,
       at: Date.parse(snapshot.at) / 1000,
       // Attribution travels with the pin: a state scoped to a campaign says so in the lane, so a
       // reader can tell whose feeling it is looking at rather than assuming it is the identity's own.
       source: snapshot.context ? `katra:${snapshot.context}` : 'katra',
+      // The anchor the arousal readout was normalised against. Without it the number is not
+      // reproducible: two identities with different baselines read the SAME bands differently,
+      // because arousal is a distance from the identity's own anchor (see `arousalOf`).
+      anchor: { beta: snapshot.baseline.beta, gamma: snapshot.baseline.gamma },
     };
+    // AFFECT-6: the state immediately BEFORE this memory's own stimulus, when one is fresh enough
+    // to belong to this write. Bands alone say "what I was in"; `from` makes the delta measurable,
+    // so "stored while anxious" and "this made me anxious" stop reading the same.
+    if (snapshot.from) {
+      payload.from = { bands: { ...snapshot.from.bands }, at: snapshot.from.at };
+    }
+    return payload;
+  }
+
+  /**
+   * Should this snapshot be pinned? A pin records a STATE, not a write.
+   *
+   * Every branch is named so a caller can log WHY a write did or did not reach the lane — an
+   * unexplained absence in a state store is indistinguishable from a broken writer.
+   */
+  shouldPin(snapshot: AffectStateSnapshot | null | undefined, now = Date.now()):
+    { pin: boolean; reason: string; similarity?: number } {
+    if (!snapshot?.enabled) return { pin: false, reason: 'disabled' };
+    const key = stateKey(snapshot.identity, snapshot.context ?? null);
+    const state = this.state(key);
+    const last = state.lastPinned;
+    if (!last) return { pin: true, reason: 'first_pin' };
+    const similarity = bandSimilarity(snapshot.bands, last.bands);
+    // Silence is not evidence. If nothing has been pinned for a long time the lane cannot tell
+    // "the state never moved" from "the writer stopped", so the interval forces a heartbeat.
+    if (now - last.at >= AFFECT_PIN_FORCE_INTERVAL_MS) return { pin: true, reason: 'interval', similarity };
+    if (similarity >= AFFECT_PIN_SIMILARITY_MAX) return { pin: false, reason: 'unchanged', similarity };
+    return { pin: true, reason: 'changed', similarity };
+  }
+
+  /** Record that a snapshot reached the lane, so the next decision compares against it. */
+  markPinned(snapshot: AffectStateSnapshot | null | undefined, now = Date.now()): void {
+    if (!snapshot?.enabled) return;
+    const key = stateKey(snapshot.identity, snapshot.context ?? null);
+    const state = this.state(key);
+    state.lastPinned = { bands: { ...snapshot.bands }, at: now };
+    state.dirty = true;
+    void this.persist(key, state);
   }
 
   private recordTrail(state: UserAffect, now: number): void {
-    const derived = deriveAffect(state.bands);
+    const derived = deriveAffect(state.bands, state.baseline);
     state.trail.push({
       at: new Date(now).toISOString(),
       bands: { ...state.bands },
@@ -647,8 +788,12 @@ export class AffectEngine {
   }
 
   private snapshotFor(identity: string, state: UserAffect): AffectStateSnapshot {
-    const derived = deriveAffect(state.bands);
+    const derived = deriveAffect(state.bands, state.baseline);
     const ageSeconds = Math.max(0, (Date.now() - state.lastUpdate) / 1000);
+    const prior = state.priorBands;
+    const fresh = prior && Date.now() - prior.at <= PRIOR_MAX_AGE_MS
+      ? { bands: { ...prior.bands }, at: prior.at }
+      : undefined;
     return {
       enabled: true,
       identity: baseIdentityOf(identity),
@@ -661,6 +806,7 @@ export class AffectEngine {
       engine: AFFECT_ENGINE_VERSION,
       bands: { ...state.bands },
       baseline: { ...state.baseline },
+      ...(fresh ? { from: fresh } : {}),
       faa: Number(derived.faa.toFixed(4)),
       valence: Number(derived.valence.toFixed(4)),
       arousal: Number(derived.arousal.toFixed(4)),
@@ -736,6 +882,7 @@ export class AffectEngine {
             observations: state.observations,
             sources: state.sources,
             contributors: state.contributors,
+            last_pinned: state.lastPinned ?? null,
             context: contextOf(identity),
             trail: state.trail,
             engine: AFFECT_ENGINE_VERSION,
