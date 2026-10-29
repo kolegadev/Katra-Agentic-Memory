@@ -76,14 +76,30 @@ def venv_imports(venv_py: Path) -> bool:
         return False
 
 
+def find_uv() -> str:
+    """Locate uv even when the cron PATH omits the user bin directory."""
+    found = shutil.which("uv")
+    if found:
+        return found
+    for candidate in (
+        Path.home() / ".local" / "bin" / "uv",
+        Path.home() / ".cargo" / "bin" / "uv",
+        Path("/usr/local/bin/uv"),
+        Path("/usr/bin/uv"),
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return ""
+
+
 def fix_repo_venv() -> bool:
     """Create/refresh the runner venv inside the Katra repo."""
     if venv_imports(REPO_VENV_PY):
         return True
     log(f"repair: repo venv broken — reinstalling bridge into {REPO_VENV_PY}")
-    uv = shutil.which("uv")
+    uv = find_uv()
     if not uv:
-        log("repair failed: uv not on PATH", "ERROR")
+        log("repair failed: uv not found on PATH or known locations", "ERROR")
         return False
     subprocess.run([uv, "venv", str(INTEGRATION / ".venv")],
                    capture_output=True, timeout=120)
@@ -100,9 +116,9 @@ def fix_cli_venv() -> bool:
     if venv_imports(CLI_PY):
         return True
     log(f"repair: CLI venv lost the bridge (kolega-code update?) — reinstalling")
-    uv = shutil.which("uv")
+    uv = find_uv()
     if not uv:
-        log("repair failed: uv not on PATH", "ERROR")
+        log("repair failed: uv not found on PATH or known locations", "ERROR")
         return False
     subprocess.run([uv, "pip", "install", "--python", str(CLI_PY), "-e", str(INTEGRATION)],
                    capture_output=True, timeout=300)
@@ -240,12 +256,15 @@ def run_once(record: bool = True) -> dict:
     except OSError:
         pass
 
-    if record and (not healthy or prev.get("hash") != h):
+    if record and prev.get("hash") != h:
+        if healthy:
+            suffix = ". State changed (e.g. after kolega-code update); bridge verified healthy."
+        else:
+            suffix = ". Repair attempted; check still failing."
         record_event(
             "bridge_guard check: " +
             ", ".join(f"{k}={'ok' if v else 'broken'}" for k, v in results.items()) +
-            (". Repairs were applied automatically." if not healthy else
-             ". State changed (e.g. after kolega-code update); bridge verified healthy.")
+            suffix
         )
     return results
 
