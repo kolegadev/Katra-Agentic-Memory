@@ -386,3 +386,10 @@ three minutes; skipping it is how the same class of failure recurs.
 
 ### FOLLOW-UP 2026-11-02 (thebrick-dns-blips)
 - 3 single-endpoint rows in the 26h window: 2026-11-01T07:15Z controlplane.tailscale.com, 2026-11-01T09:30Z pypi.org, 2026-11-02T00:15Z controlplane.tailscale.com. No multi-endpoint DOWN, no resolver re-tune, no service impact observed; current getent/resolve is green and the pinned resolver config is unchanged. The 11-01 rows sit inside the sustained load/thermal watch, not a new resolver class.
+
+### FOLLOW-UP 2026-11-03 (natasha-wifi-only-path-2026-11-02)
+- WINDOW: 26h/153 samples. Natacha 20 degraded of 49 samples (alert 20/48); thebrick 105 samples, 0 degraded. Thebrick is clean: no OOM kills since 2026-11-02, outreach-it.service at 1.06 GB with NRestarts=2, mongod Restarts=0, health true with 0 stale / 0 missing.
+- NATASHA: 14 katra-unreachable rows, 9 bridge alarm rows, 11 bridge self-test rows, 1 DNS pair row. Clusters 2026-11-02T06:26Z-07:30Z, 15:45Z, 20:01Z-2026-11-03T00:44Z, and 07:15Z; the 07:30:12Z sample is ok. Current 12/12 HTTP health requests are 200 at 0.22-0.40s; tailnet ping 100-394 ms (avg 194), gateway 1.5-195 ms (avg 63).
+- NETWORK CHANGED: the Wi-Fi SSID moved from 8F1D / 192.168.0.103 to net56 / 192.168.100.38 with gateway 192.168.100.1; there is still no USB Ethernet interface. Thebrick 192.168.0.10 is on a different subnet and unreachable, so Tailscale again uses the WAN path 79.140.147.33:61129. Same root class as the 11-02 card, new network location.
+- FIX: none agent-side; no collector change. Owner action unchanged: restore wired Ethernet if available, or use a non-isolated network with a stable path to thebrick; the current net56 path works but has high jitter. Update the owner note rather than changing the collector timeout.
+- METRIC: 20/49 degraded; 14 katra unreachable; 9 bridge alarms; 11 self-test rows; 1 DNS pair; 12/12 current HTTP 200; tailnet avg 194 ms; 0 thebrick degraded; 0 OOM since 11-02.
