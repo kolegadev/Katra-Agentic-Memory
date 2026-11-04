@@ -36,6 +36,7 @@ from pathlib import Path
 
 REPORT_FILE = Path.home() / ".katra" / "inbox" / "health-reports.md"
 NEEDS_OWNER = Path.home() / ".katra" / "inbox" / "needs-owner.md"
+BOOT_FORENSICS = Path("/var/lib/boot-forensics/forensics.log")
 API = "http://localhost:9012/api/v1"
 
 # Machines the custody loop tracks (2026-10-15). A machine that produces ZERO
@@ -223,6 +224,31 @@ def assess(events: list[dict], window_hours: int) -> dict:
     return machines
 
 
+def read_boot_forensics() -> dict:
+    """Latest boot-forensics block, if the host has the units installed.
+
+    The collectors POST THROUGH thebrick, so a total thebrick outage produces
+    zero samples and looks like a clean window. The forensics units survive
+    that blind spot; treat a non-CLEAN verdict as a problem, never as an
+    all-clear (2026-11-04 correction, stops #14/#15).
+    """
+    try:
+        text = BOOT_FORENSICS.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    parts = text.split("BOOT FORENSICS")
+    if len(parts) < 2:
+        return {}
+    block = ("BOOT FORENSICS" + parts[-1]).split("--- last 15", 1)[0]
+    out: dict[str, str] = {}
+    for line in block.splitlines():
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        out[key.strip().lower().replace(" ", "_")] = value.strip()
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=26.0)
@@ -288,6 +314,14 @@ def main() -> int:
             problems.append(
                 f"{m['machine']}: reboot inside window (boot change at {bc['at']}) — "
                 "verify orderly vs abrupt")
+    forensics = read_boot_forensics()
+    if forensics:
+        verdict = forensics.get("verdict", "UNKNOWN")
+        reason = forensics.get("reason", "")
+        lines.append(f"BOOT FORENSICS: verdict={verdict}" + (f" ({reason})" if reason else ""))
+        if verdict.upper() != "CLEAN":
+            problems.append(f"thebrick: boot forensics {verdict} ({reason or 'no reason'}) — "
+                            "samples alone are not an all-clear; verify the last boot")
     if not machines:
         lines.append("- (no machine_health events in window — collectors not running yet?)")
         problems.append("no machine_health events at all in window")
