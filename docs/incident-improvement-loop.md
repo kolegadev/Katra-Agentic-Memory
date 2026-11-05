@@ -418,3 +418,22 @@ three minutes; skipping it is how the same class of failure recurs.
 - CLASS: local Bluetooth PAN churn misread as tailnet/WAN path loss.
 - RULE: OPERATING RULE - check `bnep`/Bluetooth PAN churn before attributing network blips to Tailscale or the WAN.
 - METRIC: 272 connects / 255 disconnects; 2,175 lines; 10h07m active; 100% activation failure; 0 interfaces now.
+
+### FOLLOW-UP 2026-11-05 (thebrick-abrupt-stops-2026-11-03)
+- VERIFY LAST BOOT: boot list unchanged. Current boot a07e9398 started 2026-11-04T08:41:49Z, up 22h52m at 07:34Z; the previous boots are the carded 2026-11-03 pair. No new boot or stop in the 26h window. `forensics.log` still reports UNKNOWN because the units were installed after this boot and no clean-shutdown marker exists yet; that is expected and is not evidence of a new event. The next reboot will produce CLEAN or ABRUPT.
+- WINDOW: 92 thebrick samples, 86 ok / 6 degraded. The six hits are load saturation only: 32.4 at 2026-11-04T09:45Z, 58.6 at 12:15Z, 32.3 at 22:45Z, 37.8 at 2026-11-05T02:15Z, 38.8 at 05:45Z, and 36.1 at 07:30Z. No OOM kills since 2026-11-04, mongod Restarts=0, no memory-pressure flags, no DNS failures. Current load 28.0/30.5/21.8, thermal_zone0 88 C, 7.2 GiB available, swap 5.9/8.0 GiB.
+- CARD DUE thebrick is closed by this verification: no new stop, no new incident class; the load peaks are the standing capacity watch. Forensics stays UNKNOWN until the next boot, and the review script now prints it every day rather than treating zero samples as clean.
+- WHERE: docs/incident-improvement-loop.md `thebrick-abrupt-stops-2026-11-03` + this follow-up + shared post.
+- METRIC: 0 new boots; 22h52m uptime; 6/92 load-saturation rows; 0 OOM; 0 DNS; 0 mongod restarts; forensics UNKNOWN by design.
+
+### FOLLOW-UP 2026-11-05 (thebrick-oom-churn-2026-10-13)
+- The 11-03 OOM urgency is RESOLVED by a cap applied at 2026-11-04T11:10Z: `~/.config/systemd/user/outreach-it.service.d/10-memory.conf` sets MemoryHigh=2G and MemoryMax=3G. After the change the unit's peak is 446.8 MB (from 11.0-11.1 GB before the cap); it is currently active at 721 MB with NRestarts=0. There have been zero OOM kills since 2026-11-04T10:40Z.
+- The cap is ~7x the measured post-fix peak, so it protects the host without killing normal passes. No agent change was made to the unit; this follow-up closes the owner-decision item unless the cap needs tuning.
+- WHERE: docs/incident-improvement-loop.md `thebrick-oom-churn-2026-10-13` + this follow-up + shared post.
+- METRIC: 5 kills on 11-03; 0 kills after the cap; 11.1 GB -> 446.8 MB peak; 2G high / 3G max; 0 mongod restarts.
+
+### FOLLOW-UP 2026-11-05 (natasha-wifi-only-path-2026-11-02)
+- WINDOW: 85 natasha samples, 66 ok / 19 degraded; 13 katra-unreachable, 11 bridge alarm, 2 bridge self-test, 1 DNS pair, and one `disk free 9.8%` row at 2026-11-04T09:00Z. Recovered at review; current network is still Wi-Fi `net56` at 192.168.100.38 with no USB Ethernet, and thebrick 192.168.0.10 is on a different subnet. The path is the same WAN shape as the 11-02 card.
+- Current checks: 5/5 HTTP health requests 200 at 0.22-0.40s; `df` shows 146 GiB free on the root volume, so the single 9.8% sample is not a persistent disk alarm. No collector change.
+- WHERE: docs/incident-improvement-loop.md `natasha-wifi-only-path-2026-11-02` + this follow-up + shared post.
+- METRIC: 19/85 degraded; 13 katra unreachable; 11 bridge alarm; 2 self-test; 1 DNS pair; 5/5 current HTTP 200; no Ethernet; no collector change.
