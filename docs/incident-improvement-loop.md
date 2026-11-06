@@ -437,3 +437,17 @@ three minutes; skipping it is how the same class of failure recurs.
 - Current checks: 5/5 HTTP health requests 200 at 0.22-0.40s; `df` shows 146 GiB free on the root volume, so the single 9.8% sample is not a persistent disk alarm. No collector change.
 - WHERE: docs/incident-improvement-loop.md `natasha-wifi-only-path-2026-11-02` + this follow-up + shared post.
 - METRIC: 19/85 degraded; 13 katra unreachable; 11 bridge alarm; 2 self-test; 1 DNS pair; 5/5 current HTTP 200; no Ethernet; no collector change.
+
+### FOLLOW-UP 2026-11-06 (thebrick-abrupt-stops-2026-11-03)
+- VERIFY LAST BOOT: boot list unchanged. Current boot a07e9398 started 2026-11-04T08:41:49Z, up 1d22h52m at 07:34Z; no new boot or stop. `forensics.log` still reports UNKNOWN because the units were installed after this boot and no clean marker exists; the next reboot will produce CLEAN or ABRUPT. The review script prints this daily.
+- WINDOW: 105 thebrick samples, 89 ok / 16 degraded. All 16 hits are load saturation, 32.1 to 49.8 on 16 cores (11-05 05:45, 07:30, 09:30, 13:45, 15:30, 16:45, 17:00, 18:30, 20:15, 20:45, 21:00, 21:15, 23:45; 11-06 00:00, 02:00, 02:30). No OOM kills, no memory-pressure flags, no DNS failures; mongod Restarts=0. Current load 12.9/9.3/8.6, thermal_zone0 88 C, 8.8 GiB available, swap 5.6/8.0 GiB.
+- The outreach cap holds: MemoryHigh=2G, MemoryMax=3G, current 1.54 GB, NRestarts=0. The card due thebrick is closed by this verification; load remains the standing capacity watch.
+- WHERE: docs/incident-improvement-loop.md `thebrick-abrupt-stops-2026-11-03` + this follow-up + shared post.
+- METRIC: 0 new boots; 1d22h52m uptime; 16/105 load-saturation rows; 0 OOM; 0 DNS; 0 mongod restarts; forensics UNKNOWN by design.
+
+### FOLLOW-UP 2026-11-06 (natasha-stale-sample-gaps)
+- WHAT: 59-60 samples in the window, 27 degraded/down hits, last sample 2026-11-06T03:39:38Z; stale 234.1 min at the 07:33Z review. Tailscale shows natasha active but relay `fra`, offline last seen 4h ago; SSH to 100.72.175.43 times out. This is the power-state/offline class, not a collector failure.
+- PRE-SLEEP PATH: 17 katra-unreachable rows, 16 bridge alarm rows, 4 bridge self-test marker rows, 2 DNS pair rows, and one DOWN at 2026-11-05T14:53Z with all three DNS probes failing. The DOWN is a separate all-endpoint shape; the rest is the known `net56` Wi-Fi/WAN path. No collector change.
+- Current state cannot be verified beyond the last sample because the Mac is offline; no post-wake sample exists. The owner physical/pmset lever is unchanged.
+- WHERE: docs/incident-improvement-loop.md `natasha-stale-sample-gaps` + this follow-up + shared post.
+- METRIC: 27/59-60 bad; last sample 03:39:38Z; stale 234.1 min; tailnet offline ~4h; SSH timeout; 0 collector changes.
