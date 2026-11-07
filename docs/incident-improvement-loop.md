@@ -454,7 +454,7 @@ three minutes; skipping it is how the same class of failure recurs.
 
 ### FOLLOW-UP 2026-11-07 (thebrick-abrupt-stops-2026-11-03)
 - VERIFY LAST BOOT: boot list unchanged. Current boot a07e9398 started 2026-11-04T08:41:49Z, up 2d22h57m at 07:38Z; no new boot or stop. `forensics.log` still reports UNKNOWN because the units were installed after this boot and no clean marker exists; the next reboot will produce CLEAN or ABRUPT. The review script prints this daily.
-- WINDOW: 105 thebrick samples, all ok; no degraded rows, no boot change, no OOM. Current load 22.4/20.8/20.2, thermal_zone0 88 C, available 3.3 GiB, swap 8.0/8.0 GiB with 2.3 MiB free. Memory integrity was false at 196 stale / 132 missing; backfill embedded 100 then 111 facts, leaving a small residual to verify.
+- WINDOW: 105 thebrick samples, all ok; no degraded rows, no boot change, no OOM. Current load 22.4/20.8/20.2, thermal_zone0 88 C, available 3.3 GiB, swap 8.0/8.0 GiB with 2.3 MiB free. Memory integrity was false at 196 stale / 132 missing; backfill runs embedded 100, 111, 72, 14 and 11 facts (308 total), and health was true at 2026-11-07T07:55Z with 0 stale / 0 missing.
 - The thebrick card due is closed: no new stop, no OOM. The remaining capacity watch is memory pressure: swap is fully consumed and available memory is thin, but no kill or memory-pressure flag has fired. Keep the 4 GiB mongod and 3 GiB outreach caps.
 - WHERE: docs/incident-improvement-loop.md `thebrick-abrupt-stops-2026-11-03` + this follow-up + shared post.
 - METRIC: 0 new boots; 2d22h57m uptime; 0/105 degraded; 0 OOM; 3.3 GiB available; 2.3 MiB swap free; forensics UNKNOWN by design.
