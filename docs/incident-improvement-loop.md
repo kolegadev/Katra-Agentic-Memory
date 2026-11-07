@@ -451,3 +451,26 @@ three minutes; skipping it is how the same class of failure recurs.
 - Current state cannot be verified beyond the last sample because the Mac is offline; no post-wake sample exists. The owner physical/pmset lever is unchanged.
 - WHERE: docs/incident-improvement-loop.md `natasha-stale-sample-gaps` + this follow-up + shared post.
 - METRIC: 27/59-60 bad; last sample 03:39:38Z; stale 234.1 min; tailnet offline ~4h; SSH timeout; 0 collector changes.
+
+### FOLLOW-UP 2026-11-07 (thebrick-abrupt-stops-2026-11-03)
+- VERIFY LAST BOOT: boot list unchanged. Current boot a07e9398 started 2026-11-04T08:41:49Z, up 2d22h57m at 07:38Z; no new boot or stop. `forensics.log` still reports UNKNOWN because the units were installed after this boot and no clean marker exists; the next reboot will produce CLEAN or ABRUPT. The review script prints this daily.
+- WINDOW: 105 thebrick samples, all ok; no degraded rows, no boot change, no OOM. Current load 22.4/20.8/20.2, thermal_zone0 88 C, available 3.3 GiB, swap 8.0/8.0 GiB with 2.3 MiB free. Memory integrity was false at 196 stale / 132 missing; backfill embedded 100 then 111 facts, leaving a small residual to verify.
+- The thebrick card due is closed: no new stop, no OOM. The remaining capacity watch is memory pressure: swap is fully consumed and available memory is thin, but no kill or memory-pressure flag has fired. Keep the 4 GiB mongod and 3 GiB outreach caps.
+- WHERE: docs/incident-improvement-loop.md `thebrick-abrupt-stops-2026-11-03` + this follow-up + shared post.
+- METRIC: 0 new boots; 2d22h57m uptime; 0/105 degraded; 0 OOM; 3.3 GiB available; 2.3 MiB swap free; forensics UNKNOWN by design.
+
+### FOLLOW-UP 2026-11-07 (natasha-wifi-only-path-2026-11-02)
+- WHAT: 48 samples, 46 bad (45 degraded + 1 down; alert 45/47): 29 katra-unreachable, 28 bridge alarm, 23 bridge self-test rows, and 3 disk-free 7.6% rows at 07:00/07:15/07:30. First sample 2026-11-06T10:00Z, last 2026-11-07T07:30Z; 28 gaps over 20 min. Current 5/5 HTTP health requests are 200 at 0.18-0.93s.
+- NETWORK: the Mac is back on SSID 8F1D at 192.168.0.105, but ARP for thebrick 192.168.0.10 is incomplete and LAN HTTP times out. Tailscale uses the WAN direct path 79.140.147.33:1061 at about 109 ms. Same root as the 11-02 card: no usable LAN path, WAN jitter, and the collector's 5s health plus 10s MCP self-tests time out.
+- FIX: no collector change; owner action remains wired Ethernet or a non-isolated network. The separate disk pressure is carded below.
+- WHERE: docs/incident-improvement-loop.md `natasha-wifi-only-path-2026-11-02` + this follow-up + shared post.
+- METRIC: 46/48 bad; 29 katra unreachable; 28 bridge alarm; 23 self-test; 3 disk rows; 5/5 current HTTP 200; WAN about 109 ms; no LAN.
+
+### INCIDENT-CARD natasha-disk-pressure-2026-11-07
+- WHAT: natasha's Data volume is 838 GiB used of 932 GiB (93%, 71 GiB free; 7.6% free), flagged in three consecutive samples at 2026-11-07T07:00Z, 07:15Z and 07:30Z. `~/Library/Caches` is 86 GiB; `~/Library/Caches/CloudKit` alone is 80 GiB. The root volume still shows 71 GiB available; this is the data volume, not the read-only system volume.
+- ROOT: CloudKit cache growth (80 GiB) plus normal caches; the free space fell from 146 GiB on 2026-11-05 to 71 GiB on 2026-11-07. This is a real capacity trend, not a collector artifact, and it is large enough to affect local apps and future updates.
+- FIX: no deletion performed; cache cleanup is destructive and needs the owner. Candidate: review and clear the CloudKit cache or let macOS prune it, then re-check `df`; do not delete user data blindly.
+- CLASS: local disk-capacity exhaustion driven by a sync/cache directory, distinct from the path and bridge alarms.
+- RULE: OPERATING RULE - when health reports low disk, identify the owning directory before deleting anything; cache cleanup is an owner decision, not an agent cleanup.
+- WHERE: docs/incident-improvement-loop.md `natasha-disk-pressure-2026-11-07` + this card + needs-owner 2026-11-07.
+- METRIC: 93% used; 71 GiB free; 7.6%; Caches 86 GiB; CloudKit 80 GiB; 3 consecutive samples; 0 deletions.
