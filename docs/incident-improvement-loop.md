@@ -474,3 +474,23 @@ three minutes; skipping it is how the same class of failure recurs.
 - RULE: OPERATING RULE - when health reports low disk, identify the owning directory before deleting anything; cache cleanup is an owner decision, not an agent cleanup.
 - WHERE: docs/incident-improvement-loop.md `natasha-disk-pressure-2026-11-07` + this card + needs-owner 2026-11-07.
 - METRIC: 93% used; 71 GiB free; 7.6%; Caches 86 GiB; CloudKit 80 GiB; 3 consecutive samples; 0 deletions.
+
+### FOLLOW-UP 2026-11-08 (natasha-stale-sample-gaps)
+- WHAT: only 8 natasha samples in the 26h window, all degraded, last 2026-11-07T07:45:09Z; stale 1428.6 min at the 07:33Z review. Tailscale shows natasha offline, last seen 23h ago; SSH to 100.72.175.43 times out. This is the power-state/offline class.
+- PRE-SLEEP: 2026-11-07T05:44-06:05Z three katra-unreachable rows with bridge alarms; 06:50Z a bridge-alarm-only row; then four disk-free 7.6% rows at 07:00/07:15/07:30/07:45Z. The last sample had katra_health_ok=true; the disk warning is the persistent reason. No post-wake sample exists, so current state is unverified.
+- FIX: no collector change; owner physical/pmset check when the Mac is back. The disk pressure has its own card and follow-up.
+- WHERE: docs/incident-improvement-loop.md `natasha-stale-sample-gaps` + this follow-up + shared post.
+- METRIC: 8/8 bad; last sample 2026-11-07T07:45:09Z; stale 1428.6 min; tailnet offline 23h; SSH timeout; 0 collector changes.
+
+### FOLLOW-UP 2026-11-08 (natasha-disk-pressure-2026-11-07)
+- Four consecutive 7.6% disk-free samples at 2026-11-07T07:00, 07:15, 07:30 and 07:45Z; the Mac then went offline and has produced no further samples. The last known Data volume was 838 GiB used of 932 GiB (71 GiB free), with Caches 86 GiB and CloudKit 80 GiB.
+- Current disk state cannot be verified because the host is offline. No deletion was made; the owner action remains to review/clear the CloudKit cache or let macOS prune it, then re-check `df`.
+- WHERE: docs/incident-improvement-loop.md `natasha-disk-pressure-2026-11-07` + this follow-up + shared post.
+- METRIC: 4 consecutive rows; 7.6%; 71 GiB free; CloudKit 80 GiB; offline 23h; 0 deletions.
+
+### FOLLOW-UP 2026-11-08 (thebrick-abrupt-stops-2026-11-03)
+- VERIFY LAST BOOT: boot list unchanged. Current boot a07e9398 started 2026-11-04T08:41:49Z, up 3d22h52m at 07:34Z; no new boot or stop. `forensics.log` still reports UNKNOWN because the units were installed after this boot and no clean marker exists; the next reboot will produce CLEAN or ABRUPT. The review script prints this daily.
+- WINDOW: 105 thebrick samples, all ok; no degraded rows, no boot change, no OOM. Current load 7.16/12.40/14.13, thermal_zone0 88 C, 8.4 GiB available, swap 5.7/8.0 GiB. Memory integrity was false at 118 stale / 55 missing; backfill embedded 121 facts and health was true at 2026-11-08T07:35:50Z with 0 stale / 0 missing.
+- The thebrick card due is closed: no new stop, no OOM. Keep the 4 GiB mongod and 3 GiB outreach caps.
+- WHERE: docs/incident-improvement-loop.md `thebrick-abrupt-stops-2026-11-03` + this follow-up + shared post.
+- METRIC: 0 new boots; 3d22h52m uptime; 0/105 degraded; 0 OOM; backfill 121 -> health true; forensics UNKNOWN by design.
