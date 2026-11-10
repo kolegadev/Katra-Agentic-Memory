@@ -533,3 +533,19 @@ three minutes; skipping it is how the same class of failure recurs.
 - RULE: when the host is memory-tight, inspect `docker stats` PIDs and `HostConfig.Memory`/`PidsLimit` before blaming the visible top processes; apply container limits with `docker update` and persist them in compose.
 - WHERE: `thebrick-oom-churn-2026-10-13` + this follow-up + shared post.
 - METRIC: 104 to 0 chrome; 1.95 GiB/865 to 286.6 MiB/4; 1.409 GiB/672 to 232.8 MiB/4; 17 to 14 GiB used; load 16.2 to 0.64; 4 units disabled.
+
+### FOLLOW-UP 2026-11-10 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- REVIEW: 07:30Z review, 26h/30 samples, thebrick 30 ok / 0 degraded. The only reason thebrick is not clean is the boot change and forensics UNKNOWN. The boot change is reported at 2026-11-10T04:45:08.651Z, which is the first post-boot sample; `content.checks.machine.boot_time_utc` is 2026-11-10T04:34:49Z and the kernel's first line is 04:34:55Z. The previous boot ended 2026-11-09T14:06:53Z, so the gap is 14h28m. This is stop #17, already counted in the 05:15Z five-window follow-up.
+- ORDERLY VS ABRUPT: abrupt. Boot -1 has no shutdown sequence; its final lines are poly-bot HTTP 200s at 14:06:52-53Z. Boot 0 has `systemd-journald: system.journal corrupted or uncleanly shut down`, `systemd-fsck: recovering journal`, `Dirty bit is set. Fs was not properly unmounted`, and `Automatically removing dirty bit`. Boot forensics reports `journal ~files 11 (renamed = unclean)` and `wtmp 'crash' 82`; its verdict is UNKNOWN because no clean-shutdown marker exists (first run after install), not because the boot was clean. No panic/MCE/thermal; pstore empty.
+- CURRENT: watchdog active and held by systemd PID 1 (SP5100 TCO, 60s; `RuntimeWatchdogUSec=1min`); eno1 is the sole 192.168.0.10/24 with the only default route; all six wifi profiles are manual; chrome 0; scrape containers at 286.6 MiB and 233.5 MiB; RAM 13 GiB used, swap 3.9/8.0 GiB, load 1.34. Cold-boot watchdog arming is still UNVERIFIED (unit started manually at 04:57:56Z, 23 min after boot).
+- CARD STATUS: do not close as power. The 07:30 review adds no new incident class; it confirms stop #17 and the unclean boot. The card stays open for the cold-boot watchdog test and the owner power levers.
+- WHERE: this card + `thebrick-watchdog-never-armed-2026-11-10` + `thebrick-duplicate-ip-wifi-roaming-2026-11-10` + 05:15Z follow-up + shared post.
+- METRIC: 30/30 ok samples; 0 degraded; boot change 04:45:08Z detection with 04:34:49Z boot_time; 14h28m gap; unclean journal; 82 wtmp crashes; 0 shutdown markers; 0 panic/MCE; 0 watchdog resets.
+
+### FOLLOW-UP 2026-11-10 07:30Z (natasha-stale-sample-gaps)
+- REVIEW: MacBook-Pro-2.local delivered NO samples in the 26h window (review saw 1 machine, 30 samples). The last stored sample remains 2026-11-07T07:45:09.092Z, about 3d 23h before this review. Tailnet `natasha-macbook-pro` is offline, last seen 2d ago; `tailscale ping` times out and SSH to 100.72.175.43 times out. This is the power-state/offline class, not a collector fault.
+- LAST KNOWN: four 7.6% disk-free rows at 2026-11-07T07:00, 07:15, 07:30 and 07:45Z; Data volume 838 GiB used of 932 GiB (71 GiB free), Caches 86 GiB, CloudKit 80 GiB. No deletion was made. Current disk state cannot be verified while the host is offline.
+- FIX: none agent-side; no collector change. Owner physical/pmset check and cache cleanup when the Mac is back. Do not raise collector timeouts to mask a missing host.
+- CARD STATUS: recurrence; keep open. No new incident class.
+- WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + shared post.
+- METRIC: 0 samples in 26h; last 2026-11-07T07:45:09Z; offline about 3d 23h; tailnet last seen 2d; SSH timeout; 4 disk rows at 7.6%; 0 deletions.
