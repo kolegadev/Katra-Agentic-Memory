@@ -616,3 +616,20 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: recurrence; keep open. No new incident class.
 - WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + shared post.
 - METRIC: 0 samples in 26h; last 2026-11-07T07:45:09Z; offline about 7d; tailnet last seen 6d; 0 deletions.
+
+### FOLLOW-UP 2026-11-15 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- REVIEW: 26h/104 samples, thebrick 104 ok / 0 degraded and no boot change. The current boot remains `fdc19cdc` at 2026-11-10T04:34:55Z, up 5d2h55m at 07:30Z. This is still stop #17; no new stop and no new incident class.
+- FORENSICS: the latest `/var/lib/boot-forensics/forensics.log` block is still 2026-11-10T04:34:59Z; the file has only the 11-04, 11-09 and 11-10 blocks. `boot-forensics-report.service` is inactive because it runs at boot only. It reports UNKNOWN with `journal ~files 11 (renamed = unclean)` and `wtmp 'crash' 82`; UNKNOWN is expected while no clean-shutdown marker exists, not a new event and not a clean bill. The same condition will repeat at each daily review until a clean shutdown or reboot produces a marker.
+- WATCHDOG: still active and held by systemd PID 1 (SP5100 TCO, 60s; `RuntimeWatchdogUSec=1min`). Cold-boot arming remains UNVERIFIED because this boot's start was manual at 04:57:56Z. The next reboot is the test.
+- CURRENT: core containers are up 5 days and healthy; RAM 13 GiB used, swap 5.1/8.0 GiB, load 1.34. This is the sixth consecutive review with no new stop.
+- CARD STATUS: open, not closed as power. The 11-15 review adds no evidence that changes the power-vs-hang status.
+- WHERE: this card + `thebrick-watchdog-never-armed-2026-11-10` + `thebrick-duplicate-ip-wifi-roaming-2026-11-10` + 11-10 through 11-14 follow-ups + shared post.
+- METRIC: 104/104 ok samples; 0 degraded; 0 boot changes; 122h55m uptime; 3 forensic blocks; 0 new stops; 0 watchdog resets.
+
+### FOLLOW-UP 2026-11-15 07:30Z (natasha-stale-sample-gaps)
+- REVIEW: MacBook-Pro-2.local delivered NO samples in the 26h window for the sixth consecutive review. The last stored sample remains 2026-11-07T07:45:09.092Z, about 8 days ago. Tailnet `natasha-macbook-pro` is offline, last seen 7d ago; `tailscale ping` times out. This is the power-state/offline class, not a collector fault.
+- LAST KNOWN: four 7.6% disk-free rows at 2026-11-07T07:00, 07:15, 07:30 and 07:45Z; Data volume 838 GiB used of 932 GiB (71 GiB free), Caches 86 GiB, CloudKit 80 GiB. No deletion was made; current disk state cannot be verified while offline.
+- FIX: none agent-side; no collector change. Owner physical/pmset check and cache cleanup when the Mac is back. Do not raise collector timeouts to mask a missing host.
+- CARD STATUS: recurrence; keep open. No new incident class.
+- WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + shared post.
+- METRIC: 0 samples in 26h; last 2026-11-07T07:45:09Z; offline about 8d; tailnet last seen 7d; 0 deletions.
