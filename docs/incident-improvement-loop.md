@@ -634,3 +634,18 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: recurrence; keep open. No new incident class.
 - WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + shared post.
 - METRIC: 0 samples in 26h; last 2026-11-07T07:45:09Z; offline about 8d; tailnet last seen 7d; 0 deletions.
+
+### FOLLOW-UP 2026-11-16 17:45Z (natasha-stale-sample-gaps)
+- RESOLVED FOR CONNECTIVITY: MacBook-Pro-2.local is reporting again. Stored machine_health rows exist at 16:00:10Z, 16:15:06Z, 16:30:07Z, 16:45:08Z, 17:00:07Z, 17:15:08Z and 17:30:07Z, seven consecutive 15-minute samples. Tailnet shows `natasha-macbook-pro` idle and `tailscale ping` answers in 5 ms; SSH as `babychicka@100.72.175.43` works with `~/.ssh/id_ed25519_natasha`. This closes the "collector missing / machine off" question for the 11-16 window and supersedes the seventh-consecutive-review-offline framing. Reopen this card only if samples stop again.
+- GAP: the last pre-gap sample was 2026-11-07T07:45:09Z, so the offline gap was about 8 days. Current samples carry `kolega-code 0.52.0` and `self_online=true`.
+- WHERE: docs `natasha-stale-sample-gaps` + needs-owner 2026-11-16 + shared post.
+- METRIC: 7 consecutive samples 16:00-17:30Z; 8-day gap before them; tailnet idle; ping 5 ms; SSH OK.
+
+### FOLLOW-UP 2026-11-16 17:45Z (natasha-disk-pressure-2026-11-07)
+- FRESH READ: `df -h /System/Volumes/Data` on natasha reports 932 GiB total, 878 GiB used, 32 GiB free, 97% capacity (3.4% free). This is worse than the last known 7.6% free / 71 GiB on 2026-11-07. `~/Library/Caches` is 140 GiB; `~/Library/Caches/CloudKit` is 133 GiB; `com.apple.cloudphotod` alone is 133 GiB.
+- TREND: the seven samples show 10.2% free at 16:00Z, 9.0% at 16:15Z and 16:30Z, 5.2% at 16:45Z, 5.1% at 17:00Z, 3.5% at 17:15Z and 3.4% at 17:30Z. Free space is falling during the same window, not just stale.
+- ROOT: CloudKit photo cache growth, now dominated by `com.apple.cloudphotod` at 133 GiB. This is a capacity trend with an immediate risk of local failures, not a collector artifact.
+- FIX: no deletion performed; clearing the Photos/CloudKit cache is destructive and needs the owner. Candidate owner action: review Photos storage optimization and clear the CloudKit cache or let macOS prune it, then re-check `df`. Do not delete user data blindly.
+- CARD STATUS: remains open and is now urgent. This is not a new incident class; it is the existing disk-pressure card with a materially worse reading.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-16 + shared post.
+- METRIC: 932 GiB total; 878 GiB used; 32 GiB free; 3.4%; Caches 140 GiB; CloudKit 133 GiB; cloudphotod 133 GiB; 10.2% to 3.4% in 90 minutes; 0 deletions.
