@@ -669,11 +669,11 @@ three minutes; skipping it is how the same class of failure recurs.
 - METRIC: 0.0% x4; 0.1% x7; 1.3% x2; last sample 21:45:05Z; stale 584.9 min; host unreachable; 0 deletions.
 
 ### FOLLOW-UP 2026-11-17 07:30Z (thebrick-abrupt-stops-2026-11-03)
-- REVIEW: 26h/105 samples, thebrick 105 ok / 0 degraded and no boot change. The current boot remains `fdc19cdc` at 2026-11-10T04:34:55Z, up 7d2h57m at 07:32Z. This is still stop #17; no new stop and no new incident class.
+- REVIEW: 26h/104 samples in the reviewer report (105 including the 05:30:09Z boundary row), thebrick all ok / 0 degraded and no boot change. The current boot remains `fdc19cdc` at 2026-11-10T04:34:55Z, up 7d2h57m at 07:32Z. This is still stop #17; no new stop and no new incident class.
 - FORENSICS: the latest `/var/lib/boot-forensics/forensics.log` block is still 2026-11-10T04:34:59Z; the file has only the 11-04, 11-09 and 11-10 blocks. `boot-forensics-report.service` is inactive because it runs at boot only. It reports UNKNOWN with `journal ~files 11 (renamed = unclean)` and `wtmp 'crash' 82`; UNKNOWN is expected while no clean-shutdown marker exists, not a new event and not a clean bill. The same condition will repeat at each daily review until a clean shutdown or reboot produces a marker.
 - WATCHDOG: still active and held by systemd PID 1 (SP5100 TCO, 60s; `RuntimeWatchdogUSec=1min`; `/dev/watchdog0` Timeleft 60). Cold-boot arming remains UNVERIFIED because this boot's start was manual at 04:57:56Z. The next reboot is the test.
 - CURRENT: core containers up 7 days and healthy; Katra health true at 07:31Z with 0 orphaned, 0 stale, 0 missing; RAM 11 GiB available, swap 6.1/8.0 GiB, load 0.59; root disk 75% used. This is the seventh consecutive review with no new stop.
 - UPDATE: kolega-code upgraded 0.50.0 -> 0.52.0 via the canonical `integrations/kolega-code/scripts/kolega-update.sh` at 2026-11-17T07:37Z. `ensure-bridge` and `bridge-guard` both passed, and the SessionStart self-test returned memory context; `kolega-code --version` reads 0.52.0. This closes the recurring update-available line; the next health sample should report 0.52.0.
 - CARD STATUS: open, not closed as power. The 11-17 review adds no evidence that changes the power-vs-hang status.
 - WHERE: this card + `thebrick-watchdog-never-armed-2026-11-10` + `thebrick-duplicate-ip-wifi-roaming-2026-11-10` + 11-10 through 11-16 follow-ups + shared post.
-- METRIC: 105/105 ok samples; 0 degraded; 0 boot changes; 7d2h57m uptime; 3 forensic blocks; 0 new stops; 0 watchdog resets.
+- METRIC: 104/104 ok samples in the reviewer report (105 including the boundary row); 0 degraded; 0 boot changes; 7d2h57m uptime; 3 forensic blocks; 0 new stops; 0 watchdog resets.
