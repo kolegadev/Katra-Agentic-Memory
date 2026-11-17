@@ -649,3 +649,30 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: remains open and is now urgent. This is not a new incident class; it is the existing disk-pressure card with a materially worse reading.
 - WHERE: `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-16 + shared post.
 - METRIC: 932 GiB total; 878 GiB used; 32 GiB free; 3.4%; Caches 140 GiB; CloudKit 133 GiB; cloudphotod 133 GiB; 10.2% to 3.4% in 90 minutes; 0 deletions.
+
+### FOLLOW-UP 2026-11-17 07:30Z (natasha-stale-sample-gaps)
+- REOPENED: MacBook-Pro-2.local produced 31 samples from 2026-11-16T14:15:20Z through 2026-11-16T21:45:05.526Z, then stopped. At the 07:30Z review it is stale 584.9 min. This meets the card's reopen condition ("only if samples stop again"); the 11-16 connectivity resolution is superseded for the current window.
+- STATUS: the host is unreachable now. `tailscale status` shows `natasha-macbook-pro` offline (last seen 12m at 07:32Z), `tailscale ping` times out, and SSH as `babychicka@100.72.175.43` with `~/.ssh/id_ed25519_natasha` times out. The cause cannot be confirmed while the host is down; disk exhaustion is the leading explanation because the last four samples were at 0.0% free.
+- REVIEW: 31 samples, 26 degraded. All bad rows are disk-free reasons: 0.0% x4, 0.1% x7, 1.3% x2, plus the earlier 2.0-9.1% rows. No DNS failures. katra_health_ok and the bridge self-test were true on the last sample.
+- FIX: none agent-side; no collector change. Owner physical/pmset check and disk cleanup when the Mac is back. Do not raise collector timeouts to mask a missing host.
+- CARD STATUS: reopened as a recurrence; not a new incident class.
+- WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-17 + shared post.
+- METRIC: 31 samples; 26 bad; last 2026-11-16T21:45:05.526Z; stale 584.9 min; 0 samples after; host unreachable; 0 deletions.
+
+### FOLLOW-UP 2026-11-17 07:30Z (natasha-disk-pressure-2026-11-07)
+- EXHAUSTION: the 11-16 samples resumed at 17.3% free (14:15:20Z) and fell through 10.7% (14:45Z), 9.1% (15:15/15:30Z), 7.5% (15:45Z), 10.2% (16:00Z, transient), 9.0% (16:15/16:30Z), 5.2% (16:45Z), 5.1% (17:00Z), 3.5% (17:15Z), 3.4% (17:30/17:45Z), 2.1% (18:00/18:15Z), 2.0% (18:30Z), 1.3% (18:45/19:00Z), 0.1% (19:15-20:45Z, seven rows), and 0.0% (21:00-21:45Z, four rows). The last sample is 2026-11-16T21:45:05.526Z; there are no samples after it.
+- HOST: natasha is unreachable at 07:32Z: tailnet offline, `tailscale ping` timeout, SSH timeout. Current `df`, Caches and CloudKit sizes cannot be read. The last direct read at 17:45Z was 32 GiB free / 3.4%, Caches 140 GiB, CloudKit 133 GiB, `com.apple.cloudphotod` 133 GiB. The sample series then reached 0.0%.
+- ROOT: CloudKit / `com.apple.cloudphotod` cache growth remains the known driver. At 0.0% the likely consequence is local failure, sleep or hang; power-state cannot be excluded because the host is down. This is a capacity incident, not a collector artifact.
+- FIX: no deletion performed. Owner action: clear the Photos/CloudKit cache or free space, then recover the host and re-check `df`. Do not delete user data blindly. This is now the blocking owner action for natasha.
+- CARD STATUS: open, urgent. This is the existing disk-pressure card at its failure threshold, not a new incident class.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-17 + shared post.
+- METRIC: 0.0% x4; 0.1% x7; 1.3% x2; last sample 21:45:05Z; stale 584.9 min; host unreachable; 0 deletions.
+
+### FOLLOW-UP 2026-11-17 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- REVIEW: 26h/105 samples, thebrick 105 ok / 0 degraded and no boot change. The current boot remains `fdc19cdc` at 2026-11-10T04:34:55Z, up 7d2h57m at 07:32Z. This is still stop #17; no new stop and no new incident class.
+- FORENSICS: the latest `/var/lib/boot-forensics/forensics.log` block is still 2026-11-10T04:34:59Z; the file has only the 11-04, 11-09 and 11-10 blocks. `boot-forensics-report.service` is inactive because it runs at boot only. It reports UNKNOWN with `journal ~files 11 (renamed = unclean)` and `wtmp 'crash' 82`; UNKNOWN is expected while no clean-shutdown marker exists, not a new event and not a clean bill. The same condition will repeat at each daily review until a clean shutdown or reboot produces a marker.
+- WATCHDOG: still active and held by systemd PID 1 (SP5100 TCO, 60s; `RuntimeWatchdogUSec=1min`; `/dev/watchdog0` Timeleft 60). Cold-boot arming remains UNVERIFIED because this boot's start was manual at 04:57:56Z. The next reboot is the test.
+- CURRENT: core containers up 7 days and healthy; Katra health true at 07:31Z with 0 orphaned, 0 stale, 0 missing; RAM 11 GiB available, swap 6.1/8.0 GiB, load 0.59; root disk 75% used. This is the seventh consecutive review with no new stop.
+- CARD STATUS: open, not closed as power. The 11-17 review adds no evidence that changes the power-vs-hang status.
+- WHERE: this card + `thebrick-watchdog-never-armed-2026-11-10` + `thebrick-duplicate-ip-wifi-roaming-2026-11-10` + 11-10 through 11-16 follow-ups + shared post.
+- METRIC: 105/105 ok samples; 0 degraded; 0 boot changes; 7d2h57m uptime; 3 forensic blocks; 0 new stops; 0 watchdog resets.
