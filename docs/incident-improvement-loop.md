@@ -677,3 +677,29 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open, not closed as power. The 11-17 review adds no evidence that changes the power-vs-hang status.
 - WHERE: this card + `thebrick-watchdog-never-armed-2026-11-10` + `thebrick-duplicate-ip-wifi-roaming-2026-11-10` + 11-10 through 11-16 follow-ups + shared post.
 - METRIC: 104/104 ok samples in the reviewer report (105 including the boundary row); 0 degraded; 0 boot changes; 7d2h57m uptime; 3 forensic blocks; 0 new stops; 0 watchdog resets.
+
+### FOLLOW-UP 2026-11-18 07:30Z (natasha-stale-sample-gaps)
+- NO SAMPLES: MacBook-Pro-2.local produced ZERO samples in the 26h window. The last stored sample remains 2026-11-16T21:45:05.526Z, so at 07:30Z on 11-18 it is about 33h45m old. No sample has arrived since the 11-16 0.0% disk reading.
+- STATUS: the host is still unreachable. `tailscale status` shows natasha offline (last seen 3h at 07:34Z), `tailscale ping` times out, and SSH as babychicka times out. The cause remains unconfirmed; disk exhaustion is the leading explanation, power-state cannot be excluded.
+- REVIEW: no new evidence to add beyond the 11-17 card. No collector change; do not raise timeouts.
+- CARD STATUS: open recurrence; unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-18 + shared post.
+- METRIC: 0 samples in 26h; last 2026-11-16T21:45:05.526Z; about 33h45m old at 07:30Z; host unreachable; 0 deletions.
+
+### FOLLOW-UP 2026-11-18 07:30Z (natasha-disk-pressure-2026-11-07)
+- NO NEW READ: no machine_health samples since 2026-11-16T21:45:05.526Z, so there is no new disk reading. The last sample remains 0.0% free; the last direct `df` was 32 GiB free / 3.4% at 17:45Z on 11-16, with Caches 140 GiB and CloudKit 133 GiB.
+- HOST: still unreachable at 07:34Z (tailnet offline, last seen 3h; ping and SSH timeouts). Current `df` and cache sizes cannot be read.
+- ROOT/FIX: unchanged. Disk exhaustion is the leading explanation for the loss; power-state cannot be excluded. No deletion; owner action is to clear the Photos/CloudKit cache or free space, recover the host, then re-check `df`. This remains the blocking natasha action.
+- CARD STATUS: open, urgent; persistent, not a new incident class.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-18 + shared post.
+- METRIC: 0 new samples; last 2026-11-16T21:45:05.526Z; 0.0% last known; host unreachable; 0 deletions.
+
+### FOLLOW-UP 2026-11-18 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- REVIEW: 26h/104 samples, all ok, 0 degraded, no boot change. Boot `fdc19cdc` started 2026-11-10T04:34:55Z, up 8d2h59m at 07:34Z. No new stop.
+- FORENSICS: the latest `/var/lib/boot-forensics/forensics.log` block is still 2026-11-10T04:34:59Z; `boot-forensics-report.service` is inactive because it runs at boot only. It reports UNKNOWN with `journal ~files 11 (renamed = unclean)` and `wtmp 'crash' 82`; UNKNOWN is expected while no clean-shutdown marker exists, not a new event and not a clean bill.
+- WATCHDOG: active and held by systemd PID 1 (SP5100 TCO, 60s; `RuntimeWatchdogUSec=1min`; `/dev/watchdog0` Timeleft 56). Cold-boot arming remains UNVERIFIED because this boot's start was manual at 04:57:56Z.
+- CURRENT: core containers up 8 days and healthy; Katra health true at 07:34Z with 0 orphaned, 0 stale, 0 missing; RAM 11 GiB available, swap 6.0/8.0 GiB, root disk 76% used. This is the eighth consecutive review with no new stop.
+- UPDATE: kolega-code upgraded 0.52.0 -> 0.53.0 via the canonical `integrations/kolega-code/scripts/kolega-update.sh` at 2026-11-18T07:35Z. `ensure-bridge` and `bridge-guard` both passed, and the SessionStart self-test returned memory context; `kolega-code --version` reads 0.53.0.
+- CARD STATUS: open, not closed as power. The 11-18 review adds no evidence that changes the power-vs-hang status.
+- WHERE: this card + `thebrick-watchdog-never-armed-2026-11-10` + `thebrick-duplicate-ip-wifi-roaming-2026-11-10` + 11-10 through 11-17 follow-ups + shared post.
+- METRIC: 104/104 ok samples; 0 degraded; 0 boot changes; 8d2h59m uptime; 3 forensic blocks; 0 new stops; 0 watchdog resets.
