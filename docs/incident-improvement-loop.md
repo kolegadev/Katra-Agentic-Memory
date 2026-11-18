@@ -730,3 +730,10 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open recurrence; unchanged.
 - WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this follow-up + needs-owner 2026-11-18 22:30Z + shared post.
 - METRIC: 3 samples in 24h; 45h45m gap before them; 2h30m gap after them; host unreachable at 22:29Z; 0 collector changes.
+
+### CLOSURE 2026-11-18 22:30Z (thebrick-watchdog-never-armed-2026-11-10)
+- VERIFIED ON THE FIRST REAL REBOOT: boot `ebac6a0d` started 2026-11-18T17:40:05Z. `sp5100-watchdog-late.service` is `enabled` and auto-started at 17:42:21Z, 2m10s after boot, with no manual step. systemd PID 1 holds `/dev/watchdog` (fd 293); `RuntimeWatchdogUSec=1min`; `wdctl /dev/watchdog0` shows SP5100 TCO, timeout 60s, Timeleft 52s. The journal records "Using hardware watchdog 'SP5100 TCO timer'" and "Watchdog running with a timeout of 1min".
+- RESIDUAL: early boot remains unarmed for about 2m10s because the unit is ordered after `multi-user.target`. A hang in that window would not be caught. This is a known limitation of the late-load design, not a failure of this fix; early-boot coverage would need an initramfs or systemd-early configuration and is an owner decision.
+- CARD STATUS: CLOSED. The configured-but-never-armed class is resolved: the configuration is now validated on a real boot, not inferred from `enabled`.
+- WHERE: this card + `thebrick-abrupt-stops-2026-11-03` 2026-11-18 22:30Z follow-up + shared post.
+- METRIC: 1 cold boot; auto-armed at 2m10s; 0 manual steps; 60s timeout; PID 1 holder; early-boot gap 2m10s.
