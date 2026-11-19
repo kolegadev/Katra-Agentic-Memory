@@ -737,3 +737,28 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: CLOSED. The configured-but-never-armed class is resolved: the configuration is now validated on a real boot, not inferred from `enabled`.
 - WHERE: this card + `thebrick-abrupt-stops-2026-11-03` 2026-11-18 22:30Z follow-up + shared post.
 - METRIC: 1 cold boot; auto-armed at 2m10s; 0 manual steps; 60s timeout; PID 1 holder; early-boot gap 2m10s.
+
+### REVIEW 2026-11-19 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- WINDOW: 26h/102 samples, 2 non-ok. 2026-11-18T08:01:22Z was down on DNS failures (pypi, tailscale-cp, azure); 2026-11-18T17:45:06Z was degraded on a post-boot bridge hook alarm. Both self-recovered; the other 100 are ok.
+- BOOT CHANGE: the reviewer flags a boot change at the first post-reboot sample 17:45:06.815Z (previous boot time 2026-11-10T04:34:49Z, new boot 2026-11-18T17:40:05Z). This is stop #18, already verified in the 11-18 22:30Z out-of-cycle follow-up: previous boot ended 17:01:31Z, 38m34s dark, no shutdown sequence, journal ~files 5 renamed, wtmp crash 86, pstore empty, forensics UNKNOWN. It was abrupt, not orderly.
+- CAUSE: the 60s SP5100 TCO was armed from 2026-11-10T04:53:50Z and did not reset the host during the dark window, so power-state is the leading branch; a hardware-level hang that blocks the TCO is not excluded. A deliberate hard power-cycle would make this maintenance; there is no evidence either way.
+- CURRENT: up 13h53m at 07:33Z; 17 containers, 14 with healthy healthchecks; Katra API status ok, memory integrity healthy with 0 orphaned, 0 stale and 0 missing; root disk 76% used with 220 GiB free; RAM 13 GiB available; load 0.50. The watchdog remains active, PID 1 holds `/dev/watchdog`, Timeleft 60s.
+- CARD STATUS: open, not closed as power. The incident has a card and is resolved operationally (host recovered); the root-cause branch is unresolved. There is no new stop after #18.
+- WHERE: this card + 11-18 22:30Z out-of-cycle + shared post + needs-owner 11-19.
+- METRIC: 102 samples; 100 ok; 2 non-ok; 1 boot change; 38m34s dark; 0 shutdown sequences; pstore empty; 13h53m uptime; 0 new stops after #18.
+
+### REVIEW 2026-11-19 07:30Z (natasha-stale-sample-gaps)
+- FOUR SAMPLES: MacBook-Pro-2.local produced 4 samples in the 26h window at 2026-11-18T19:30:07.948Z, 19:45:06.674Z, 20:00:06.811Z and 22:36:06.587Z. All are ok; the last is fully green apart from disk.
+- STALE: the last sample is 2026-11-18T22:36:06.587Z, 537.4 min old at 07:33Z. The host is offline: tailnet shows last seen 33m at 07:33Z, `tailscale ping 100.72.175.43` times out, and SSH port 22 times out.
+- REVIEW: the collector works whenever the host is awake; the gap is host availability, not a collector fault. No collector change; timeouts unchanged. The card's reopen condition remains satisfied by the current silence, so it stays open as an intermittent-availability recurrence.
+- CARD STATUS: open recurrence; unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + `natasha-disk-pressure-2026-11-07` + this review + needs-owner 11-19 + shared post.
+- METRIC: 4 samples in 26h; 0 degraded; last 22:36:06.587Z; stale 537.4 min; host unreachable; 0 collector changes.
+
+### REVIEW 2026-11-19 07:30Z (natasha-disk-pressure-2026-11-07)
+- NEW READ: the 22:36:06.587Z sample reports 14.2% free, after 18.9%, 18.9% and 14.5% at 19:30, 19:45 and 20:00Z. The 4.4-point fall in 30 minutes did not continue at the same rate: the next 36 minutes lost 0.3 points.
+- STATUS: the last known disk is 14.2% free (about 132 GiB on the 932 GiB volume), not 0.0%. The host is offline again, so current `df` and cache sizes are unreadable. No deletion.
+- ROOT/FIX: the recovery from 0.0% to 18.9% proves space was freed; the driver is still present because free space fell to 14.2% while awake. Owner action is unchanged: confirm what freed the space, clear the Photos/CloudKit cache if it is still the driver, and read `df` plus `du -sh ~/Library/Caches ~/Library/Caches/CloudKit` while the host is awake.
+- CARD STATUS: open, urgent. The immediate 0.0% trajectory is less certain than the 20:00Z rate suggested, but 14.2% is still low and the host is unavailable.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + needs-owner 11-19 + shared post.
+- METRIC: 4 samples; 18.9 -> 18.9 -> 14.5 -> 14.2%; last 14.2%; 0.3 points lost in 36 min; host unreachable; 0 deletions.
