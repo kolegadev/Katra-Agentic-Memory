@@ -762,3 +762,44 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open, urgent. The immediate 0.0% trajectory is less certain than the 20:00Z rate suggested, but 14.2% is still low and the host is unavailable.
 - WHERE: `natasha-disk-pressure-2026-11-07` + this review + needs-owner 11-19 + shared post.
 - METRIC: 4 samples; 18.9 -> 18.9 -> 14.5 -> 14.2%; last 14.2%; 0.3 points lost in 36 min; host unreachable; 0 deletions.
+
+### REVIEW 2026-11-21 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NOT ONE REBOOT BUT A STOP SEQUENCE: the window contains three unclean endings plus one failed start. Boot `ebac6a0d` (stop 18's boot, kernel 7.0.0-43) ended at 2026-11-20T02:02:22Z after 1d8h22m. The host stayed dark 9h28m08s until 11:30:30Z. Boot `e7dc6956` lived one second (11:30:30 to 11:30:31Z). Boot `c9a08da7` ran 33m45s (11:31:36 to 12:05:21Z). The host stayed dark 7m23s until boot `622d9083` at 12:12:44Z. Total dark time 9h36m36s. Every ending is abrupt: no shutdown sequence, no Stopping/Deactivated/Unmounting lines, and `last -x` has no shutdown rows.
+- STOP #19 (02:02:22Z): the journal tail is ordinary poly-bot HTTP 200s, an extractor cycle and a heartbeat with 0 failures, then a systemd user unit finishing. No panic, MCE, thermal trip or OOM appears in the boot's critical log. The firmware left a pstore directory `1795140366` (record timestamp 02:06:06Z) with 20 records, but every record is zero bytes, so there is no crash text. No forensics block exists for this ending because the boot that would have written it died after one second.
+- FAILED BOOT (11:30:30 to 11:30:31Z): the kernel loads, prints the memory map and reaches early userspace. `systemd-pstore` flushes the 20 empty records, `systemd-journald` flushes 1162 entries, and the boot stops there. The 11:31:40Z forensics block reads verdict UNKNOWN, reason "first recorded boot after install (no previous boot to compare)", because the one-second boot wrote no row. This is best read as a failed start attempt, not a completed boot.
+- STOP #20 (12:05:21Z): boot `c9a08da7` ends after 33m45s, again mid-activity with poly-bot HTTP 200s as the last lines and no shutdown. The 12:12:58Z forensics block reads verdict ABRUPT, reason "previous boot left no shutdown marker (died without shutting down)", journal ~files 10 renamed, wtmp crash 94.
+- WATCHDOG: armed in both boots and it did not reset either time. `c9a08da7` logged the SP5100 TCO load at 11:33:47Z and "Watchdog running with a timeout of 1min", so the 60s timer was live through the 12:05 death, yet the host stayed dark 7m23s. `ebac6a0d` had been armed since 2026-11-18T17:42:21Z, and the 02:02 stop was followed by 9h28m dark, not a 60s reset. The current boot auto-armed at 12:14:57Z, 2m13s after boot; PID 1 holds /dev/watchdog0, RuntimeWatchdogUSec=1min, Timeleft 55s.
+- POWER BRANCH: an armed 60s TCO that fails to reset within 60s twice in one window keeps power-state as the leading branch, not proven. A hardware-level hang that blocks the TCO is not excluded. Repeated starts at 11:30, 11:31 and 12:12 are consistent with a person power-cycling the box after the 02:02 stop; if those were deliberate, they are maintenance and the record should say so. There is no evidence either way.
+- SAMPLES: 80 in the 26h window, 79 ok, 1 degraded at 2026-11-20T12:15:32.903Z (katra unreachable plus bridge hook alarm plus bridge self-test returned no context, the known post-boot dead-bridge fingerprint). It cleared by 12:30Z; no other non-ok sample. The 24 missing samples are the dark hours before 11:45Z, not collector loss.
+- CURRENT: up 19h21m at 07:33Z; 17 containers; Katra API status ok, memory integrity healthy with 0 orphaned, 0 stale and 0 missing; root disk 77% used with 207 GiB free (22.1% free); load 0.82.
+- CARD STATUS: open, not closed as power. Stops #19 and #20 and the one-second boot are added to this card.
+- WHERE: this card + docs review entries + shared post + needs-owner.
+- METRIC: 80 samples; 79 ok; 1 degraded; 1 sample boot change; 3 unclean endings plus 1 one-second boot; 9h36m36s total dark; pstore 20 records all zero bytes; watchdog armed twice, 0 resets; 19h21m current uptime.
+
+### CARD 2026-11-21 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- WHAT: the root NVMe device `nvme0n1` (KINGSTON OM8TAP41024K1-A00, firmware P4ER3B31, serial 50026B7383D9863C) returned critical medium errors at 2026-11-21T06:46:15Z and again at 06:47:46Z. Each is a 4K read (8 blocks) at LBA 2000355232, status sct 0x2 / sc 0x81, a media/data-integrity error. No earlier medium error appears in this boot's kernel log.
+- HEALTH: `nvme smart-log` reports critical_warning 0, available spare 99% (threshold 5%), percentage used 21%, temperature 42 C, media_errors 356, unsafe_shutdowns 53, endurance-group warning 0. The drive is not in a SMART-critical state, but the media-error counter is not zero and the same LBA failed twice.
+- IMPACT: the ext4 root filesystem did not remount read-only, the journal did not abort, and no application crash is recorded around 06:46. The reads failed for their caller and were retried. Disk use is 77% with 207 GiB free.
+- RISK: a bad 4K region can spread under writes and can stall I/O on retry. This is a hardware watch item. It does not explain the 2026-11-20 stops: the medium errors post-date them by about 18 hours and none appears in the 11-20 boots.
+- LIMIT: `smartctl` is not installed (only `nvme-cli`), so no SMART self-test or full attribute table is available. Installing `smartmontools` is a system package change and is left to the owner.
+- NEXT: monitor `nvme smart-log` media_errors and the kernel log for the same LBA. If errors repeat or the counter rises, plan replacement and backup verification. Owner decision on installing `smartmontools` and running a self-test.
+- STATUS: open, watch.
+- WHERE: this card + docs review entry + shared post + needs-owner.
+- METRIC: 2 medium errors in one boot; 1 LBA; 356 lifetime media_errors; 0 SMART critical warnings; 0 filesystem aborts; 0 deletions.
+
+### REVIEW 2026-11-21 07:30Z (natasha-stale-sample-gaps)
+- ZERO SAMPLES IN WINDOW: MacBook-Pro-2.local produced no machine_health sample in the 26h window. The last sample in the store is 2026-11-19T17:00:04.206Z, so the gap is 38h30m at 07:30Z. That sample is degraded only for "disk free 9.3%"; the sample before it, 2026-11-19T16:45:11.524Z, is ok at 11.7% free.
+- RECORD NOTE: the 11-19 07:30Z review's "last sample 22:36:06Z" referred to 11-18. Two later samples exist, at 11-19 16:45 and 17:00Z, after that review closed. The current last-known state is therefore 9.3% free, not 14.2%.
+- HOST: tailscale reports natasha-macbook-pro offline, last seen 1d ago at 07:33Z. `tailscale ping 100.72.175.43` times out and SSH port 22 times out. Current `df` is unreadable.
+- REVIEW: the collector works whenever the host is awake; this is host availability again. No collector change and no timeout change.
+- CARD STATUS: open recurrence; unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
+- METRIC: 0 samples in 26h; last 2026-11-19T17:00:04Z; stale 38h30m; host offline; 0 collector changes.
+
+### REVIEW 2026-11-21 07:30Z (natasha-disk-pressure-2026-11-07)
+- NEW LAST KNOWN: the most recent readable value is 9.3% free at 2026-11-19T17:00:04Z (about 87 GiB on the 932 GiB volume), degraded for that reason alone. The previous sample 15 minutes earlier was 11.7%. The trend since 11-18 22:36Z is 14.2, then 11.7, then 9.3 percent while awake.
+- STATUS: the host is offline, so current `df` and cache sizes cannot be read. There is no evidence space was freed after 11-19 17:00Z.
+- ROOT/FIX: unchanged. Disk exhaustion remains the leading explanation for the loss. No deletion by the loop. Owner action: confirm what freed space on 11-18, clear the Photos/CloudKit cache if it is still the driver, and read `df` plus `du -sh ~/Library/Caches ~/Library/Caches/CloudKit` while the host is awake.
+- CARD STATUS: open, urgent. 9.3% is closer to exhaustion than the 14.2% last recorded in the 11-19 review.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
+- METRIC: last 9.3%; 2.4 points lost in 15 min; 5.2 points lost since 11-18 22:36Z; host unreachable; 0 deletions.
