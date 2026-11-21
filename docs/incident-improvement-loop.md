@@ -802,4 +802,4 @@ three minutes; skipping it is how the same class of failure recurs.
 - ROOT/FIX: unchanged. Disk exhaustion remains the leading explanation for the loss. No deletion by the loop. Owner action: confirm what freed space on 11-18, clear the Photos/CloudKit cache if it is still the driver, and read `df` plus `du -sh ~/Library/Caches ~/Library/Caches/CloudKit` while the host is awake.
 - CARD STATUS: open, urgent. 9.3% is closer to exhaustion than the 14.2% last recorded in the 11-19 review.
 - WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
-- METRIC: last 9.3%; 2.4 points lost in 15 min; 5.2 points lost since 11-18 22:36Z; host unreachable; 0 deletions.
+- METRIC: last 9.3%; 2.4 points lost in 15 min; 4.9 points lost since 11-18 22:36Z; host unreachable; 0 deletions.
