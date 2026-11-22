@@ -803,3 +803,42 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open, urgent. 9.3% is closer to exhaustion than the 14.2% last recorded in the 11-19 review.
 - WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
 - METRIC: last 9.3%; 2.4 points lost in 15 min; 4.9 points lost since 11-18 22:36Z; host unreachable; 0 deletions.
+
+### REVIEW 2026-11-22 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NO NEW ENDING IN THIS WINDOW: there is no boot change. Boot `622d9083` from 2026-11-20T12:12:44Z is still running, up 1d19h21m at 07:33:39Z. `journalctl --list-boots` shows the same three entries (e7dc6956, c9a08da7, 622d9083) and `last -x` has no new reboot or shutdown rows.
+- FORENSICS REPEAT, NOT FRESH: the ABRUPT verdict comes from the 2026-11-20T12:12:58+00:00 block, which describes the boot that ended at 12:05:21Z (stop #20). Its counters are unchanged (journal `~files` 10 renamed, wtmp crash 94, abrupt stop counter 1). The nudge is satisfied: the last boot was verified again and the transition it reports is stop #20, already on the card. The verdict will repeat every review until the next boot writes a new block, and that repetition is not evidence of a new event.
+- SAMPLES: 104 in the 26h window, 104 ok, 0 degraded, 0 missing. This is the first fully clean thebrick window since 11-18.
+- CURRENT: 17 containers, 14 with healthchecks healthy; root disk 78% used with 204 GiB free (78% used, up one point from 77%); 14 GiB RAM available of 25; load normal; kolega-code 0.53.0 with 0.54.0 available.
+- CARD STATUS: open, unchanged. Stops #19 and #20 and the one-second boot stand as recorded; no new stop is added.
+- WHERE: this card + docs review entries + shared post.
+- METRIC: 104 samples; 104 ok; 0 degraded; 0 boot changes; 0 new endings; 1d19h21m uptime; 0 deletions.
+
+### CARD UPDATE 2026-11-22 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- RECURRENCE AT THE SAME LBA: the identical 8-block read at LBA 2000355232 failed again at 2026-11-22T06:45:57Z (twice, once with read-ahead flags) and 06:47:29Z, exactly 24 hours after the 11-21 events at 06:46:15Z and 06:47:46Z. Status is again sct 0x2 / sc 0x81. That is 6 medium-error events across the two days and one LBA every time.
+- COUNTER: `nvme smart-log` media_errors read 369 at 07:35Z, up from 356 at the 11-21 review (+13). critical_warning 0, available spare 99%, percentage used 21%, unsafe_shutdowns 53, all unchanged from yesterday.
+- LOCALIZED TO A FILE: sector 2000355232 lies inside `nvme0n1p3` (which ends at sector 2000406527), 51,295 sectors (about 25 MiB) before the partition end. Through the LV the offset is block 249244404, and `debugfs icheck` maps that block to inode 18387383, which `ncheck` resolves to `/home/johnpellew/Projects/ConstructionMarketData/data/costs.db`.
+- UNRECOVERABLE, NOT TRANSIENT: a direct 4 KiB read of that sector fails with EIO ("No data available") and raised media_errors from 369 to 381, so every attempt is a fresh media transaction against a dead block.
+- WHAT IS DAMAGED: `sqlite_master` shows inode-side rootpage 179391 is index `idx_permits_region_no4`. `PRAGMA quick_check` on a read-only handle reports `unable to get the page, error code=8458` for at least pages 185077, 185080, 185081, 185084 and 185085 of tree 179391. Table data is not implicated by these entries; the damaged object is a secondary index, which is rebuildable.
+- OPERATIONAL IMPACT: the daily permits job (cron 06:45) hits the index. `data/permits-daily.log` records two `sqlite3.DatabaseError: database disk image is malformed` tracebacks per run and `FAILED regions: tampa-fl(rc=1) baltimore-md(rc=1)` on 11-17, 11-18, 11-19, 11-21 and 11-22 (no 11-20 line). The same malformed errors first appear on 2026-10-30, weeks before the kernel first logged a medium error on 11-21.
+- DO NOT CONFLATE THE TWO DATES: the index damage predates the reported media error, so the corruption is not evidence that the block failed on 11-21. What is new is that the block is now unrecoverable and the drive reports it. Both facts are recorded; neither is closed.
+- FIX, OWNER DECISION: `REINDEX idx_permits_region_no4` against costs.db rebuilds the btree from the table and should clear both the malformed errors and the two failing regions. It writes to a project dataset, so it was not run here. Existing backups: `data/backups/costs.db.pre-dedupe-20261005-195047`, `data/costs.db.bak-pre-gapfill-20260914-111151`, `data/costs.db.pre-maid.bak`.
+- HARDWARE NEXT: the card's own trigger ("plan replacement and backup verification if the count rises") has fired. Owner: install `smartmontools` and run a short self-test, verify backups, and start replacement planning. The loop will keep reading media_errors and the kernel log at each review.
+- STATUS: open, moved from watch to escalating.
+- WHERE: this card + docs review entry + shared post + needs-owner.
+- METRIC: 6 medium-error events in 26h; 1 LBA; media_errors 356 -> 369 -> 381 after the test read; 1 corrupt index; 2 regions failing daily; 3 backups present; 0 deletions.
+
+### REVIEW 2026-11-22 07:30Z (natasha-stale-sample-gaps)
+- ZERO SAMPLES AGAIN: MacBook-Pro-2.local produced no sample in the 26h window. Last sample in the store is still 2026-11-19T17:00:04.206Z, so the staleness is 62h30m at 07:30Z.
+- HOST: tailscale reports natasha-macbook-pro offline, last seen 2d ago. `tailscale ping 100.72.175.43` times out and SSH port 22 times out. `df` remains unreadable.
+- REVIEW: collector unchanged and correct; this is host availability for a third consecutive day.
+- CARD STATUS: open recurrence, unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
+- METRIC: 0 samples in 26h; last 2026-11-19T17:00:04Z; stale 62h30m; offline 2d; 0 collector changes.
+
+### REVIEW 2026-11-22 07:30Z (natasha-disk-pressure-2026-11-07)
+- LAST KNOWN UNCHANGED: 9.3% free at 2026-11-19T17:00:04Z. No newer readable value exists because the host has been offline for 62h30m.
+- STATUS: no evidence that space was freed or that it fell further. The card stays urgent on the last known value.
+- ROOT/FIX: unchanged. Owner action: confirm what freed space on 11-18, clear the Photos/CloudKit cache if it is still the driver, and read `df` plus `du -sh ~/Library/Caches ~/Library/Caches/CloudKit` while the host is awake.
+- CARD STATUS: open, urgent.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
+- METRIC: last 9.3%; host offline 62h30m; df unreadable; 0 deletions.
