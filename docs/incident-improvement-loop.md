@@ -842,3 +842,37 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open, urgent.
 - WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
 - METRIC: last 9.3%; host offline 62h30m; df unreadable; 0 deletions.
+
+### REVIEW 2026-11-23 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NO BOOT CHANGE, FORENSICS REPEAT: boot `622d9083` from 2026-11-20T12:12:44Z is still current, up 2d19h21m at 07:33:33Z. `journalctl --list-boots` again shows only e7dc6956, c9a08da7 and the current boot. The ABRUPT verdict is the unchanged 2026-11-20T12:12:58Z block describing the boot that ended at 12:05:21Z (stop #20). Verified, not a new ending, and the verdict will keep repeating until the next boot writes a block.
+- SAMPLES: 104 in the 26h window, 104 ok, 0 degraded, 0 missing. Second consecutive clean thebrick window.
+- CURRENT: 17 containers, 14 with healthchecks healthy; root disk 78% used with 201 GiB free (697 GiB used, up about 4 GiB since 11-22); 12 GiB RAM available of 25; kolega-code 0.53.0 with 0.54.0 available.
+- CARD STATUS: open, unchanged. No stop added.
+- WHERE: this card + docs review entries + shared post.
+- METRIC: 104 samples; 104 ok; 0 degraded; 0 boot changes; 0 new endings; 2d19h21m uptime; 0 deletions.
+
+### CARD UPDATE 2026-11-23 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- THIRD CONSECUTIVE DAY, SAME LBA: the 8-block read at LBA 2000355232 failed at 2026-11-23T06:46:00Z (twice, one with read-ahead flags) and 06:47:32Z, sct 0x2 / sc 0x81. That is three days running inside the same 06:45 to 06:48 slot, which is the daily permits job.
+- COUNTER IS CLIMBING FASTER THAN THE EVENTS: `nvme smart-log` media_errors reads 459 at 07:35Z, up from 381 after the controlled test read on 11-22. That is +78 in roughly 24 hours, far more than the three logged kernel events per day would explain, so either each event retries many times internally or additional reads hit the block without a kernel log line. critical_warning 0, available spare 99%, percentage used 21%, unsafe_shutdowns 53, all unchanged.
+- IMPACT TODAY: the permits job failed again at 07:17Z with `FAILED regions: tampa-fl(rc=1) baltimore-md(rc=1)`, and `idx_permits_region_no4` remains the unrecoverable object. No filesystem abort and no remount in the window.
+- TRAJECTORY: 356 (11-21) -> 369 (11-22 07:35) -> 381 (11-22 test read) -> 459 (11-23 07:35). Replacement moves from contingency toward the expected path; the same LBA has now been read-failed three times in three days.
+- STATUS: open, escalating. Owner decisions unchanged: `REINDEX idx_permits_region_no4`, install `smartmontools` and self-test, verify backups, start replacement planning.
+- WHERE: this card + docs review entry + shared post + needs-owner.
+- METRIC: 3 medium-error events on 11-23; 9 across three days; 1 LBA; media_errors 381 -> 459 (+78 in 24h); 1 corrupt index; 2 regions failing daily; 0 deletions.
+
+### REVIEW 2026-11-23 07:30Z (natasha-stale-sample-gaps)
+- BRIEF RETURN, THEN SILENCE: MacBook-Pro-2.local produced 7 samples from 2026-11-22T13:30:09Z to 15:00:06Z, then nothing. Staleness is 989.9 min (16h30m) at 07:30Z. Tailscale reports offline, last seen 13h; `tailscale ping` times out; SSH port 22 times out; `df` unreadable.
+- REVIEW: the collector worked for those 7 samples and the bridge self-test passed (Katra reachable, 1644 ms). This is host availability again, not a collector fault.
+- CARD STATUS: open recurrence, unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
+- METRIC: 7 samples in 26h; last 2026-11-22T15:00:06Z; stale 989.9 min; offline 13h; 0 collector changes.
+
+### REVIEW 2026-11-23 07:30Z (natasha-disk-pressure-2026-11-07)
+- NEW LOW: the seven samples read 8.1, 6.8, 11.1, 11.1, 7.8, 7.8 and 6.6 percent free. The final 6.6% at 2026-11-22T15:00:06Z is the lowest value recorded on this host, below the 9.3% that stood as the last known figure.
+- PATTERN: the two 11.1% samples sit between 6.8 and 7.8, so macOS is reclaiming purgeable space under pressure and then refilling it within the same hour. The floor is what matters, and the floor has dropped.
+- MEMORY: 46 to 60% used across the samples, memory pressure negligible compared with disk.
+- STATUS: host offline since 15:00Z, so no current `df` and no cache sizes.
+- ROOT/FIX: unchanged. Owner action: confirm what freed space on 11-18, clear the Photos/CloudKit cache if it is still the driver, and read `df` plus `du -sh ~/Library/Caches ~/Library/Caches/CloudKit` while the host is awake.
+- CARD STATUS: open, urgent. 6.6% is the new recorded low.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
+- METRIC: low 6.6%; 7 samples; range 6.6 to 11.1 points in 90 min; host offline 13h; 0 deletions.
