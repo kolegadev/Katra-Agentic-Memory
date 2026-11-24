@@ -913,3 +913,23 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open recurrence, unchanged.
 - WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
 - METRIC: 0 samples after 19:30:07Z; stale 719.9 min; one brief tailnet wake; 0 collector changes.
+
+### RESOLUTION 2026-11-24 17:45Z (natasha-disk-pressure-2026-11-07) - CLOSED
+- WHAT CHANGED: `com.apple.photos.shareddefaults` had `downloadAndKeepOriginals = 1` (Download Originals to this Mac) against a 1 TB disk. Zefir verified from Photos.sqlite that 31,209 of 31,606 assets (569.9 GiB) were in ZCLOUDLOCALSTATE 1 (local and cloud) with only 397 assets (0.3 GiB) lacking a cloud copy, and 0 pending uploads, so eviction was safe by construction. He set `downloadAndKeepOriginals = 0` (Optimize Mac Storage) and opened Photos once to apply it; the setting persisted after Photos quit and the library stayed at 31,606 assets.
+- RECLAIM: used fell 893 to 714 GiB in one step, which is macOS releasing space it had been holding as purgeable, not incremental eviction. Container free is now 211.2 GB (21.1%), verified twice between 17:36 and 17:45Z and measured with `diskutil apfs container free space`, not `df`.
+- COLLECTOR CONFIRMS: samples resumed at 14:00Z on 11-24 and read 0.9, 1.0, 1.4 percent (degraded), then 21.1 percent ok at 14:45:04Z. So the true low was 0.9 percent at 14:00Z, lower than the 2.0 percent the 07:30Z review reported, and the resolution is visible in the store's own data.
+- CORRECTION TO THE RECORD, IMPORTANT: the CloudKit cache was NOT the driver. `~/Library/Caches/CloudKit` is 219 MB now (76 KB when Zefir measured it) and the 140/133 GiB from 11-16 is gone. `~/Library/Caches` is only 6.4 GB and `/Library/Caches` 6.4 MB. The card text from 11-16 through 11-24 that named Photos/CloudKit caches as "the driver" was wrong in that attribution: the driver was the Photos library's Download Originals setting. Keep the CloudKit figures only as history.
+- DU IS MISLEADING HERE: `$TMPDIR/X/com.google.Chrome.code_sign_clone` showed 81 GB via du (40 x 2 GB clonefiles) but deleting it freed about 17 MB, because APFS clones share extents with the Chrome app. On this host, treat `du` numbers as upper bounds for clone-heavy paths and measure reclaimed space with `diskutil apfs container free space`.
+- SNAPSHOTS RULED OUT: `tmutil listlocalsnapshots /` is empty, no Time Machine destination is configured, and `diskutil apfs listSnapshots` on the Data volume returns none. The local-snapshot hypothesis is closed, not just untested.
+- SMALL REAL DELETIONS: two obsolete iPhone 4.7 iOS 13.4.1 and 13.5.1 `.ipsw` files (7 GB), the uv cache (4.3 GB, 96,749 files) and `~/Library/Caches/Google` (4 GB). No Photos assets were deleted; 0 access changes.
+- REMAINING, OWNER-GATED: about 12 GB of Screen Recording .mov on Desktop from 2026-10-15 and about 51 GB of course .mov in ~/Documents. Those are content, not junk, and were correctly left alone.
+- FORWARD RISK, the reason this entry stays: with Optimize Mac Storage the local library is now cloud-dependent. If anyone sets `downloadAndKeepOriginals` back to 1, roughly 200 GB returns and the slide repeats. The durable fix is the setting plus the 1.25 TB iCloud quota, not cache clearing.
+- CARD STATUS: CLOSED 2026-11-24. Reopen only if free space falls below 20 percent again or `downloadAndKeepOriginals` reads 1.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this resolution + docs review entries + shared post + needs-owner.
+- METRIC: reclaimed about 201 GB; container free 211.2 GB / 21.1 percent; low 0.9 percent at 14:00Z; CloudKit 219 MB; library 563 GB intact at 31,606 assets; 397 assets cloud-absent; 0 deletions of content.
+
+### UPDATE 2026-11-24 17:45Z (natasha-stale-sample-gaps)
+- SAMPLES RESUMED: the host is awake and reachable, uptime 50 days, and the collector landed samples at 14:00, 14:15, 14:30 and 14:45Z. The 14:45:04Z sample is ok at 21.1 percent free.
+- The gap is closed for now. It remains a recurrence risk because it tracks host sleep and, in this episode, disk pressure. No collector change made.
+- CARD STATUS: open, currently quiet; no action.
+- METRIC: 4 samples after the gap; latest ok; 0 collector changes.
