@@ -876,3 +876,40 @@ three minutes; skipping it is how the same class of failure recurs.
 - CARD STATUS: open, urgent. 6.6% is the new recorded low.
 - WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
 - METRIC: low 6.6%; 7 samples; range 6.6 to 11.1 points in 90 min; host offline 13h; 0 deletions.
+
+### REVIEW 2026-11-24 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NO BOOT CHANGE, FORENSICS REPEAT: boot `622d9083` from 2026-11-20T12:12:44Z is still current, up 3d19h21m at 07:33:28Z. `journalctl --list-boots` again shows only e7dc6956, c9a08da7 and the current boot. The ABRUPT verdict is the unchanged 2026-11-20T12:12:58Z block describing the boot that ended at 12:05:21Z (stop #20). Verified, not a new ending.
+- SAMPLES: 104 in the 26h window, 104 ok, 0 degraded. Third consecutive clean window.
+- CURRENT: 17 containers, 14 with healthchecks healthy; root disk 79% used with 197 GiB free (700 GiB used, up about 3 GiB since 11-23); kolega-code 0.53.0 with 0.55.0 available.
+- NOTE: natasha already runs kolega-code 0.55.0 while thebrick is at 0.53.0, so the 0.53 to 0.55 update happened on the Mac side, not here.
+- CARD STATUS: open, unchanged. No stop added.
+- WHERE: this card + docs review entries + shared post.
+- METRIC: 104 samples; 104 ok; 0 degraded; 0 boot changes; 0 new endings; 3d19h21m uptime; 0 deletions.
+
+### CARD UPDATE 2026-11-24 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- FOURTH CONSECUTIVE DAY, SAME LBA: LBA 2000355232 failed at 2026-11-24T06:45:59Z (twice) and 06:47:30Z, sct 0x2 / sc 0x81, again in the 06:45 to 06:48 slot held by the daily permits job.
+- COUNTER: media_errors 472 at 07:35Z, from 459 on 11-23, so +13 in 24h. Yesterday's step was +78. The growth is not monotonic, so the right reading is steady recurrence at one LBA with a rising but variable counter, not an accelerating curve. critical_warning 0, spare 99%, used 21%, unsafe_shutdowns 53 unchanged.
+- IMPACT TODAY: permits failed again at 07:19:10Z with tampa-fl and baltimore-md rc=1; `idx_permits_region_no4` is still the unrecoverable object; no filesystem abort or remount.
+- TRAJECTORY: 356, 369, 381, 459, 472 across four days. Four days of the same LBA failing is now a persistent defect, not a transient.
+- STATUS: open, escalating. Owner decisions unchanged and both still open: `REINDEX idx_permits_region_no4`, and smartmontools install plus self-test, backup verification, replacement planning.
+- WHERE: this card + docs review entry + shared post + needs-owner.
+- METRIC: 3 medium-error events on 11-24; 12 across four days; 1 LBA; media_errors 459 -> 472; 1 corrupt index; 2 regions failing daily; 0 deletions.
+
+### REVIEW 2026-11-24 07:30Z (natasha-disk-pressure-2026-11-07) — CRITICAL SLIDE
+- MONOTONIC SLIDE TO 2.0 PERCENT: nine samples on 2026-11-23 from 17:30:05Z to 19:30:07Z read 5.4, 5.5, 4.3, 4.3, 3.2, 3.2, 2.0, 2.0 and 2.0 percent free. All nine are degraded on disk alone. The decline is roughly one point per 7 to 15 minutes through the middle of the run, then it flattens at 2.0 percent.
+- NO PURGEABLE RECLAIM THIS TIME: the 11-22 samples bounced between 6.8 and 11.1 percent because macOS was reclaiming purgeable space. These nine do not bounce; they only fall, and they end at the floor. That is the difference between pressure and exhaustion.
+- MEMORY IS NOT THE CONSTRAINT: 38.8 to 55.4 percent used across the run, so this is purely disk.
+- HOST: offline since 19:30:07Z on 11-23, so staleness is 719.9 min (12h) at 07:30Z. Tailscale reports offline, last seen 49m at 07:33Z, so the machine woke briefly late this morning without landing a sample. `tailscale ping` gives no reply and SSH port 22 times out; `df` and cache sizes are unreadable.
+- RISK: at 2.0 percent free, macOS and the kolega bridge can fail to write, and the machine may not be able to save state or update. If it sleeps in this condition, the next wake is where an unbootable or read-only volume first shows up. This is the highest-risk state recorded on this card.
+- ROOT/FIX: unchanged and now urgent. Owner action: confirm what freed space on 11-18, clear the Photos/CloudKit cache (Caches and CloudKit were the drivers at 140 and 133 GiB on 11-16), and read `df` plus `du -sh ~/Library/Caches ~/Library/Caches/CloudKit` while the host is awake. Deleting data is owner-gated, so the loop cannot clear it.
+- CARD STATUS: open, critical. 2.0 percent is the new recorded low, down from 6.6 percent on 11-22.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post + needs-owner.
+- METRIC: low 2.0%; 9 samples; 3.4 points lost in 2h; all 9 degraded; host offline 12h; 0 deletions.
+
+### REVIEW 2026-11-24 07:30Z (natasha-stale-sample-gaps)
+- STALE 12 HOURS: no sample after 2026-11-23T19:30:07Z, so 719.9 min at 07:30Z. Tailscale shows a brief wake about 49 minutes before the review with no sample landed, which fits sleep before the collector tick.
+- HOST: offline, ping and SSH timeout, `df` unreadable.
+- REVIEW: collector unchanged and correct. This is host availability, and the disk state above is the probable reason the machine is not staying awake or not completing writes.
+- CARD STATUS: open recurrence, unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
+- METRIC: 0 samples after 19:30:07Z; stale 719.9 min; one brief tailnet wake; 0 collector changes.
