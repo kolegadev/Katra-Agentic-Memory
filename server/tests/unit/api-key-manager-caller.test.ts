@@ -55,13 +55,14 @@ describe('extractPresentedKey', () => {
     expect(extractPresentedKey({ authorization: 'Bearer key-b' })).toBe('key-b');
   });
 
-  it('extracts ?token= from the URL', () => {
-    expect(extractPresentedKey({}, '/mcp?token=key-c')).toBe('key-c');
+  it('does NOT extract ?token= from the URL (carrier removed 2026-11-25)', () => {
+    expect(extractPresentedKey({}, '/mcp?token=key-c')).toBeUndefined();
   });
 
-  it('prefers x-mcp-auth over Bearer over ?token=', () => {
+  it('prefers x-mcp-auth over Bearer and ignores ?token=', () => {
     expect(extractPresentedKey({ 'x-mcp-auth': 'first', authorization: 'Bearer second' }, '/mcp?token=third')).toBe('first');
     expect(extractPresentedKey({ authorization: 'Bearer second' }, '/mcp?token=third')).toBe('second');
+    expect(extractPresentedKey({}, '/mcp?token=third')).toBeUndefined();
   });
 
   it('handles array-valued headers', () => {
@@ -104,12 +105,14 @@ describe('resolveCallerIdentity', () => {
     expect(identity).toEqual({ user_id: 'agent-a', trusted: false });
   });
 
-  it('key mapped in client_keys via x-mcp-auth and ?token=', async () => {
+  it('key mapped in client_keys via x-mcp-auth; query token no longer resolves', async () => {
     registerClientKeyIdentity(hashApiKey(AGENT_B_KEY), 'agent-b');
     expect(await resolveCallerIdentity(remoteReq('192.0.2.50', { 'x-mcp-auth': AGENT_B_KEY })))
       .toEqual({ user_id: 'agent-b', trusted: false });
+    // The `?token=` carrier was removed on 2026-11-25: a key in the URL must not
+    // authenticate at all, mapped or not.
     expect(await resolveCallerIdentity(remoteReq('192.0.2.50', {}, `/mcp?token=${AGENT_B_KEY}`)))
-      .toEqual({ user_id: 'agent-b', trusted: false });
+      .toBeNull();
   });
 
   it('legacy env keys (MCP_API_KEY) are REJECTED — no identity fallback (cutover policy)', async () => {

@@ -329,8 +329,11 @@ export function isLoopbackAddress(remoteAddress?: string | null): boolean {
 }
 
 /**
- * Extract the presented API key from request headers / query string:
- * `x-mcp-auth` header, `Authorization: Bearer ...`, or `?token=...`.
+ * Extract the presented API key from request headers only:
+ * `x-mcp-auth`, or `Authorization: Bearer ...`.
+ *
+ * The `?token=` URL carrier was removed on 2026-11-25: keys in URLs leak into
+ * access logs, proxies, browser history and Referer headers.
  */
 /** Where a presented key came from. The query string is not a safe carrier. */
 export type PresentedKeySource = 'header' | 'query';
