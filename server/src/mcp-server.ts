@@ -4678,7 +4678,7 @@ async function startHTTPServer(): Promise<void> {
     const callerIdentity = await resolveCallerIdentity({ socket: req.socket, headers: req.headers, url: req.url });
     if (!(await validateAuth(req, callerIdentity))) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Unauthorized. Authenticate via X-MCP-Auth, Authorization: Bearer, or ?token= with a key mapped in client_keys' }));
+      res.end(JSON.stringify({ error: 'Unauthorized. Authenticate via X-MCP-Auth or Authorization: Bearer with a key mapped in client_keys' }));
       return;
     }
 
