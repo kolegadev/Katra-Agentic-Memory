@@ -933,3 +933,34 @@ three minutes; skipping it is how the same class of failure recurs.
 - The gap is closed for now. It remains a recurrence risk because it tracks host sleep and, in this episode, disk pressure. No collector change made.
 - CARD STATUS: open, currently quiet; no action.
 - METRIC: 4 samples after the gap; latest ok; 0 collector changes.
+
+### REVIEW 2026-11-25 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NO BOOT CHANGE, FORENSICS REPEAT: boot `622d9083` from 2026-11-20T12:12:44Z is still current, up 4d19h21m at 07:33:11Z. The ABRUPT verdict is the unchanged 2026-11-20T12:12:58Z block describing the boot that ended at 12:05:21Z (stop #20). Verified, not a new ending.
+- SAMPLES: 104 in the 26h window, 104 ok, 0 degraded. Fourth consecutive clean window.
+- CURRENT: 17 containers, 14 with healthchecks healthy; root disk 79% used with 193 GiB free (705 GiB used, up about 5 GiB since 11-24); kolega-code 0.53.0 with 0.55.0 available.
+- CARD STATUS: open, unchanged. No stop added.
+- WHERE: this card + docs review entries + shared post.
+- METRIC: 104 samples; 104 ok; 0 degraded; 0 boot changes; 0 new endings; 4d19h21m uptime; 0 deletions.
+
+### CARD UPDATE 2026-11-25 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- FIFTH CONSECUTIVE DAY, SAME LBA: LBA 2000355232 failed at 2026-11-25T06:45:58Z (twice) and 06:47:29Z, sct 0x2 / sc 0x81, again in the 06:45 to 06:48 slot used by the daily permits job.
+- COUNTER: media_errors 485 at 07:35Z, from 472 on 11-24, so +13 for the second day running. Trajectory 356, 369, 381, 459, 472, 485. The last two steps are steady at +13, which is consistent with the three daily kernel events rather than any new behaviour.
+- IMPACT TODAY: permits failed again; `idx_permits_region_no4` remains the unrecoverable object; no filesystem abort or remount.
+- STATUS: open, escalating. Five days at one LBA is a persistent defect. Owner decisions unchanged: `REINDEX idx_permits_region_no4`, and smartmontools install plus self-test, backup verification, replacement planning.
+- WHERE: this card + docs review entry + shared post + needs-owner.
+- METRIC: 3 medium-error events on 11-25; 15 across five days; media_errors 472 -> 485; 1 corrupt index; 2 regions failing daily; 0 deletions.
+
+### CARD DUE REVIEW 2026-11-25 07:30Z (natasha-disk-pressure-2026-11-07) - STAYS CLOSED
+- THE REVIEWER FLAGS CARD DUE BECAUSE NATASHA RECOVERED, but the disk card was already closed on 2026-11-24 at 17:45Z with explicit reopen criteria. I checked them and neither is met.
+- EVIDENCE: 38 samples between 2026-11-24T14:45:04Z and 23:15:07Z read 21.1 or 21.2 percent free, every one ok. The only degraded disk samples in the window are the three pre-fix ones at 0.9, 1.0 and 1.4 percent, which are the reason the card existed. So the fix has held for 8.5 hours of continuous sampling with no wobble.
+- REOPEN CRITERIA NOT MET: free space did not fall below 20 percent (floor since the fix is 21.1), and `downloadAndKeepOriginals` could not have flipped back while Photos was not running. The flag cannot be re-read now because the host is offline, so that half is unverified rather than confirmed; the free-space half is confirmed.
+- DECISION: do not reopen and do not open a new incident card. Reopening on a RECOVERED flag alone would recreate the noise the CARD DUE semantics are known for. If the next window shows free space under 20 percent, the card reopens with the evidence attached.
+- CARD STATUS: CLOSED 2026-11-24, unchanged.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post.
+
+### REVIEW 2026-11-25 07:30Z (natasha-stale-sample-gaps)
+- STALE 494.9 MIN: the last sample is 2026-11-24T23:15:07Z at 21.1 percent free, so the host went to sleep then and has not landed one since. Tailscale reports offline, last seen 8h. Ping and SSH time out, so `df` is unreadable.
+- THIS IS THE GOOD KIND OF STALE: the last 38 samples were continuous and all ok, so the gap starts from a healthy, fixed state rather than from the 0.9 percent slide of 11-23. The sampler stops when the machine sleeps, as designed.
+- CARD STATUS: open recurrence, unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
+- METRIC: last 2026-11-24T23:15:07Z; stale 494.9 min; offline 8h; 38 continuous ok samples before the gap; 0 collector changes.
