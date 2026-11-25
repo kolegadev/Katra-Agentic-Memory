@@ -114,9 +114,14 @@ export class MemoryIntegrityService {
       }
 
       // ── 4. Assess health ────────────────────────────────────────
+      // `stale` (no last_accessed within STALE_THRESHOLD_DAYS) is reported as a
+      // metric but is NOT an integrity failure: in a long-lived store most facts
+      // are legitimately unread, so counting it kept `healthy` permanently false
+      // and made the flag meaningless (audit 2026-11-25). Real defects are
+      // orphaned rows, facts that should have embeddings but lack them, and
+      // collection anomalies.
       const totalIssues =
         report.episodic_events.orphaned +
-        report.semantic_facts.stale +
         report.semantic_facts.missing_embeddings +
         report.anomalies.length;
 
