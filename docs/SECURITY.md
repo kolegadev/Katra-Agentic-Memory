@@ -10,7 +10,9 @@ Katra implements defense-in-depth across multiple layers:
 
 ### Authentication — key-based identity
 
-- **Identity from the presented key**: every request's caller is resolved by `resolveCallerIdentity()` from the key presented in `X-MCP-Auth`, `Authorization: Bearer ...`, or `?token=` — never from client self-report.
+- **Identity from the presented key**: every request's caller is resolved by `resolveCallerIdentity()` from the key presented in `X-MCP-Auth` or `Authorization: Bearer ...` — never from client self-report.
+- **Query-string tokens removed (2026-11-25)**: `?token=` is no longer accepted. A key in a URL leaks into logs, proxies and tracebacks, so the extractors in `server/src/utils/api-key-manager.ts` read headers only and `/health` no longer advertises the query method. Any doc still describing `?token=` as supported predates this change; headers are the only accepted carriers.
+- **Bind scope (2026-11-25)**: `katra-server` publishes on `127.0.0.1` and the tailnet address only. It previously published on all interfaces, which put the unauthenticated `/health` topology disclosure on the LAN.
 - **SHA-256-only client keys**: `system_settings.client_keys` stores only key hashes, mapped to identities. Plaintext keys are never stored at rest; per-identity keys are printed exactly once at provisioning.
 - **Trusted machine identity**: loopback callers and the admin key (`KATRA_API_KEY`) authenticate as the trusted machine identity; key-mapped clients are untrusted identities.
 - **Timing-safe comparison**: All key validation uses `timingSafeEqual` to prevent timing side-channel attacks.

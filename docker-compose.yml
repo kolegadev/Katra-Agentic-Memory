@@ -92,8 +92,13 @@ services:
     container_name: katra-server
     restart: unless-stopped
     ports:
-      - "${HOST_MCP_PORT:-3112}:3100"   # MCP endpoint — point your agent here
-      - "${HOST_API_PORT:-9012}:9002"   # Admin REST API
+      # Bind to loopback + tailnet only, never 0.0.0.0. The API advertises backend
+      # topology on /health without auth, so LAN exposure is unintended (2026-11-25
+      # audit). Mirrors skill-library-mcp: tailnet + loopback, no wildcard.
+      - "${KATRA_BIND_LOOPBACK:-127.0.0.1}:${HOST_MCP_PORT:-3112}:3100"   # MCP endpoint, loopback
+      - "${KATRA_BIND_TAILNET:-100.64.0.1}:${HOST_MCP_PORT:-3112}:3100"   # MCP endpoint, tailnet
+      - "${KATRA_BIND_LOOPBACK:-127.0.0.1}:${HOST_API_PORT:-9012}:9002"   # Admin REST API, loopback
+      - "${KATRA_BIND_TAILNET:-100.64.0.1}:${HOST_API_PORT:-9012}:9002"   # Admin REST API, tailnet
     env_file:
       - .env
     environment:

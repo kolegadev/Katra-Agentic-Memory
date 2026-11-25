@@ -4668,7 +4668,7 @@ async function startHTTPServer(): Promise<void> {
         active_sessions: transports.size,
         auth: {
           required: isMcpAuthConfigured(),
-          methods: ['X-MCP-Auth', 'Authorization: Bearer', '?token='],
+          methods: ['X-MCP-Auth', 'Authorization: Bearer'],
         },
       }));
       return;

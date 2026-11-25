@@ -357,14 +357,9 @@ export function extractPresentedKeyWithSource(
     if (token) return { token, source: 'header' };
   }
 
-  if (url) {
-    try {
-      const token = new URL(url, 'http://localhost').searchParams.get('token');
-      if (token && token.trim()) return { token: token.trim(), source: 'query' };
-    } catch {
-      /* malformed URL — no token */
-    }
-  }
+  // Query-string tokens (`?token=`) are deliberately NOT accepted: a key in a URL
+  // leaks into logs, proxies and tracebacks. Headers only since 2026-11-25.
+  void url;
   return undefined;
 }
 
@@ -383,14 +378,8 @@ export function extractPresentedKey(
     if (token) return token;
   }
 
-  if (url) {
-    try {
-      const token = new URL(url, 'http://localhost').searchParams.get('token');
-      if (token && token.trim()) return token.trim();
-    } catch {
-      /* malformed URL — no token */
-    }
-  }
+  // No query-string fallback: see extractPresentedKeyWithSource above.
+  void url;
   return undefined;
 }
 
