@@ -985,3 +985,35 @@ three minutes; skipping it is how the same class of failure recurs.
 - VERIFIED: `api-key-manager-caller.test.ts` 18/18 pass and `caller-auth-exempt-hardening.test.ts` 8/8 pass (the latter already expected query tokens to be refused, so it stayed green). Live check: an unauthenticated POST /mcp returns `Unauthorized. Authenticate via X-MCP-Auth or Authorization: Bearer with a key mapped in client_keys`, with no `?token=` in it.
 - FULL UNIT SUITE: 1534 passed, 159 skipped, 4 failed. The four are pre-existing and unrelated: `cognitive-team.test.ts`, `mission-cognition-uncertainty.test.ts` and `state-delta-targets.test.ts` (2 cases). None of them reference `api-key-manager`, `mcp-server` or `memory-integrity`, the only source files this change touched, and their last edits predate it (`418fe7a`, `f714182`). This matches the branch's recorded history of pre-existing unit failures.
 - Commit `04dfc45`. SERVICE STATE AFTER REBUILD: healthy true, missing_embeddings 0, binds loopback+tailnet with 0 wildcard, auth methods headers only.
+
+### REVIEW 2026-11-26 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NO BOOT CHANGE, FORENSICS REPEAT: boot `622d9083` from 2026-11-20T12:12:44Z is still current, up 5d19h21m at 07:33:57Z. `journalctl --list-boots` still shows only the three known boots; `last -x` still shows no shutdown marker for the boot that ended at 12:05:21Z (stop #20). The ABRUPT verdict is that same unchanged 11-20 block, verified, not a new ending.
+- SAMPLES: 104 in the 26h window, 104 ok, 0 degraded. Fifth consecutive clean window.
+- CURRENT: 17 containers, 0 unhealthy; root disk 81% used with 177 GiB free. The 16 GiB step since 11-25 is Docker images (105.3 GB across 140 images, 69.5 GB reclaimable, plus 8.4 GB reclaimable volumes) from the security rebuilds, not data growth; pruning is a deletion and stays owner-gated. Journal 4.0G.
+- KOLEGA: 0.53.0 installed, 0.56.0 available (the target moved from the 0.55.0 noted on 11-24/25). No action taken.
+- CARD STATUS: open, unchanged. No stop added.
+- WHERE: this card + docs review entries + shared post.
+- METRIC: 104 samples; 104 ok; 0 degraded; 0 boot changes; 0 new endings; 5d19h21m uptime; 0 deletions.
+
+### CARD UPDATE 2026-11-26 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- SIXTH CONSECUTIVE DAY, SAME LBA: LBA 2000355232 failed at 2026-11-26T06:45:57Z (twice) and 06:47:29Z, sct 0x2 / sc 0x81, again in the 06:45-06:48 slot that the daily permits job writes in.
+- COUNTER: media_errors 498, from 485 on 11-25, so +13 for the third consecutive day. Trajectory 356, 369, 381, 459, 472, 485, 498. Three kernel events per day and a steady +13 step; no acceleration, but six days at one LBA is a persistent defect. critical_warning 0, spare 99%, used 21%, unsafe_shutdowns 53 all unchanged.
+- IMPACT TODAY, CORRECTED SPLIT: tampa-fl failed with `sqlite3.DatabaseError: database disk image is malformed` at permits.py:1482, both attempts landing at 06:45:57 and 06:47:29, which are exactly the two medium-error timestamps. baltimore-md failed with `URLError: <urlopen error timed out>` at 06:58:19 and again on retry, which is an external endpoint timeout and NOT a disk symptom. Prior daily summaries counted both regions as one failure; the causes are different and the card should not attribute baltimore-md to the drive.
+- INDEX SHAPE: `permit_records(region, permit_no)` carries four byte-identical indexes (`idx_permits_region_no` through `no4`). The unrecoverable object remains `idx_permits_region_no4`; no filesystem abort or remount.
+- STATUS: open, escalating. Owner decisions unchanged: `REINDEX idx_permits_region_no4`, and smartmontools install plus self-test, backup verification, replacement planning.
+- WHERE: this card + docs review entry + shared post + needs-owner.
+- METRIC: 3 medium-error events on 11-26; 18 across six days; media_errors 485 -> 498; 1 corrupt index; 1 disk-caused region failure + 1 network failure; 0 deletions.
+
+### CARD DUE REVIEW 2026-11-26 07:30Z (natasha-disk-pressure-2026-11-07) - STAYS CLOSED
+- NO SAMPLES AT ALL IN THE WINDOW, so there is no new free-space evidence in either direction. The reviewer flags CARD DUE because the machine has no samples, not because it recovered.
+- REOPEN CRITERIA, NEITHER MET: free space has not been observed below 20 percent (floor since the fix is 21.1), and `downloadAndKeepOriginals` cannot be re-read while the host is off, so that half is unverified rather than confirmed. Reopening on absence of samples would be the same CARD DUE noise as reopening on a RECOVERED flag.
+- DECISION: card stays CLOSED. If the host returns and any sample reads under 20 percent, or the flag reads 1, it reopens with evidence attached.
+- CARD STATUS: CLOSED 2026-11-24, unchanged.
+- WHERE: `natasha-disk-pressure-2026-11-07` + this review + shared post.
+
+### REVIEW 2026-11-26 07:30Z (natasha-stale-sample-gaps)
+- STALE 1939 MIN, AND THE REPORT'S AMBIGUITY IS RESOLVED: the last sample is still 2026-11-24T23:15:07Z at 21.1 percent free, 32h19m before this review and about 6h before the 26h window opened. Tailscale reports `offline, last seen 1d ago`, ping fails and SSH port 22 times out, so this is the MACHINE OFF (asleep), not a missing collector. No collector change is needed or made.
+- THE GOOD KIND OF STALE STILL HOLDS: the 38 samples before the gap were continuous, all ok, 21.1-21.2 percent free, so the gap begins from the healthy post-fix state rather than the 0.9 percent slide.
+- CARD STATUS: open recurrence, unchanged.
+- WHERE: docs `natasha-stale-sample-gaps` + disk card + this review + shared post.
+- METRIC: last 2026-11-24T23:15:07Z; stale 1939 min; tailnet offline 1d; 0 samples in window; 0 collector changes.
