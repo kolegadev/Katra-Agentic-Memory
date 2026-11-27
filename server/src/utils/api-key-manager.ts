@@ -580,7 +580,7 @@ export async function resolveCallerIdentity(
 ): Promise<CallerIdentity | null> {
   const remoteAddress = req.remoteAddress || req.socket?.remoteAddress;
   if (isLoopbackAddress(remoteAddress)) {
-    return { user_id: LOCAL_IDENTITY_ID, trusted: true };
+    return { user_id: LOCAL_IDENTITY_ID, trusted: true, resolved: true };
   }
 
   const presented = extractPresentedKeyWithSource(req.headers ?? {}, req.url ?? undefined);
@@ -593,7 +593,7 @@ export async function resolveCallerIdentity(
   // string is refused (and logged) because URLs leak; it then falls through to
   // the client-key lookup and is rejected unless separately mapped.
   if (presented.source === 'header' && validateKatraKey(token)) {
-    return { user_id: LOCAL_IDENTITY_ID, trusted: true };
+    return { user_id: LOCAL_IDENTITY_ID, trusted: true, resolved: true };
   }
   if (presented.source === 'query' && validateKatraKey(token)) {
     console.warn(
@@ -604,7 +604,7 @@ export async function resolveCallerIdentity(
   // Key mapped in client_keys → that identity, untrusted.
   const mapped = clientKeyIdentities.get(tokenHash);
   if (mapped) {
-    return { ...mapped };
+    return { ...mapped, resolved: true };
   }
 
   // Valid but unmapped (or invalid) → null: reject with 401 + reason.

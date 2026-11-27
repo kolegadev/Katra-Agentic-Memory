@@ -301,6 +301,30 @@ function visibilityFilter(caller: CallerIdentity, sharedId: string): Record<stri
   };
 }
 
+/**
+ * Manage = delete or rotate. A team-scoped secret is a shared object: any
+ * AUTHENTICATED team member may manage it, not only the agent that created
+ * the row. Private (agent-scoped) secrets stay owner-only. The trusted
+ * operator keeps a recovery override on both.
+ *
+ * `caller.resolved` is set only by resolveCallerIdentity() (loopback, admin
+ * key or a mapped client key), so the safe default caller used in open-access
+ * mode can never manage a team secret.
+ */
+function mayManageSecret(
+  caller: CallerIdentity,
+  doc: SecretDoc,
+  teamSharedId: string,
+): boolean {
+  if (caller.trusted) return true;
+  if (doc.owner.user_id !== undefined && doc.owner.user_id === caller.user_id) return true;
+  return (
+    caller.resolved === true &&
+    doc.owner.shared_id !== undefined &&
+    doc.owner.shared_id === teamSharedId
+  );
+}
+
 type SecretDoc = SecretRecord; // rows are always read/written without _id
 
 /** Map a raw DB row to SecretMeta with exactly the SecretMeta key set. */
@@ -542,8 +566,7 @@ export function createVaultStore(opts?: {
         });
         return { deleted: false };
       }
-      const ownerMayDelete = doc.owner.user_id !== undefined && doc.owner.user_id === c.user_id;
-      if (!c.trusted && !ownerMayDelete) {
+      if (!mayManageSecret(c, doc, sharedId)) {
         await writeAudit({
           at: now,
           actor: c.user_id,
@@ -587,8 +610,7 @@ export function createVaultStore(opts?: {
         });
         return { rotated: false };
       }
-      const ownerMayRotate = doc.owner.user_id !== undefined && doc.owner.user_id === c.user_id;
-      if (!c.trusted && !ownerMayRotate) {
+      if (!mayManageSecret(c, doc, sharedId)) {
         await writeAudit({
           at: new Date().toISOString(),
           actor: c.user_id,

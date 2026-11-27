@@ -20,12 +20,19 @@ export interface CallerIdentity {
   user_id: string;
   /** Loopback and the admin key are trusted; key-mapped clients are not. */
   trusted: boolean;
+  /**
+   * True only when resolveCallerIdentity() resolved this caller from a
+   * presented key or a trusted transport. Left unset on the safe default
+   * caller, so team-wide powers can require an authenticated agent.
+   */
+  resolved?: boolean;
 }
 
 /** Safe default caller when no identity has been resolved (never trust it). */
 export const SAFE_DEFAULT_CALLER: CallerIdentity = Object.freeze({
   user_id: DEFAULT_USER_ID,
   trusted: false,
+  resolved: false,
 });
 
 const callerStorage = new AsyncLocalStorage<CallerIdentity>();
