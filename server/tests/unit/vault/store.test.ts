@@ -60,8 +60,8 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
   let store: VaultStore;
   const MK = generateMasterKey();
   const VALUE = 'sk-test-4f9c2b7a1e8d3c5f6a0b9d8e7c6f5a4b3c2d1e0f';
-  const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false };
-  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false };
+  const AGENT_C: CallerIdentity = { user_id: 'agent-c', trusted: false, resolved: true };
+  const AGENT_A: CallerIdentity = { user_id: 'agent-a', trusted: false, resolved: true };
   const TRUSTED: CallerIdentity = { user_id: 'katra', trusted: true };
 
   const secretsCol = (): ReturnType<Db['collection']> => db.collection(SECRETS);
@@ -247,6 +247,52 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
     expect(await rawSecret('agent-c/mail')).toBeNull();
   });
 
+  // 7b ── team-scoped secrets are managed by any authenticated team member ──
+  it('criterion 7b: an authenticated team member may delete a team secret created by another agent', async () => {
+    const res = await store.putSecret({
+      caller: AGENT_C,
+      name: 'team-shared',
+      value: VALUE,
+      scope: 'team',
+    });
+    expect(res.secret_id).toBe('team:my-team/team-shared');
+
+    expect(await store.deleteSecret(AGENT_A, 'team:my-team/team-shared')).toEqual({
+      deleted: true,
+    });
+    expect(await rawSecret('team:my-team/team-shared')).toBeNull();
+  });
+
+  it('criterion 7c: the unauthenticated safe-default caller cannot manage a team secret', async () => {
+    await store.putSecret({ caller: AGENT_C, name: 'team-shared', value: VALUE, scope: 'team' });
+    const safeDefault: CallerIdentity = { user_id: 'katra', trusted: false, resolved: false };
+
+    expect(await store.deleteSecret(safeDefault, 'team:my-team/team-shared')).toEqual({
+      deleted: false,
+    });
+    expect(await store.rotateSecret(safeDefault, 'team:my-team/team-shared')).toEqual({
+      rotated: false,
+    });
+    expect(await rawSecret('team:my-team/team-shared')).not.toBeNull();
+  });
+
+  it('criterion 7d: a team member may rotate a team secret, but a private secret stays owner-only', async () => {
+    await store.putSecret({ caller: AGENT_C, name: 'team-shared', value: VALUE, scope: 'team' });
+    expect(await store.rotateSecret(AGENT_A, 'team:my-team/team-shared')).toEqual({
+      rotated: true,
+    });
+
+    await store.putSecret({ caller: AGENT_C, name: 'private-mail', value: VALUE });
+    expect(await store.deleteSecret(AGENT_A, 'agent-c/private-mail')).toEqual({ deleted: false });
+    expect(await store.rotateSecret(AGENT_A, 'agent-c/private-mail')).toEqual({ rotated: false });
+  });
+
+  it('criterion 7e: the trusted admin keeps a recovery override on a private secret', async () => {
+    await store.putSecret({ caller: AGENT_C, name: 'private-mail', value: VALUE });
+    expect(await store.deleteSecret(TRUSTED, 'agent-c/private-mail')).toEqual({ deleted: true });
+    expect(await rawSecret('agent-c/private-mail')).toBeNull();
+  });
+
   // 8 ── rotate ────────────────────────────────────────────────────────────
   it('criterion 8: owner rotate re-seals (fresh ciphertext + wrapped DEK) with the same plaintext, sets rotation_due_at', async () => {
     await store.putSecret({ caller: AGENT_C, name: 'mail', value: VALUE });
@@ -349,11 +395,20 @@ describe.skipIf(!mongoAvailable)('Vault store (F2) — contract criteria', () =>
     );
     const raw = await rawSecret('team:my-team/team-pat');
     expect(typeof raw!.meta.last_used_at).toBe('string');
-    // team members may still not delete team secrets (shared-owner rows):
+    // policy 2026-11-27: team scope is managed by any authenticated member —
+    // agent-c (not the creator) may now delete the shared row:
     expect(await store.deleteSecret(AGENT_C, 'team:my-team/team-pat')).toEqual({
-      deleted: false,
+      deleted: true,
     });
-    expect(await store.deleteSecret(TRUSTED, 'team:my-team/team-pat')).toEqual({
+    expect(await rawSecret('team:my-team/team-pat')).toBeNull();
+    // ...while the trusted admin keeps the recovery override:
+    await store.putSecret({
+      caller: TRUSTED,
+      name: 'team-pat-2',
+      value: 'team-pat-value',
+      scope: 'team',
+    });
+    expect(await store.deleteSecret(TRUSTED, 'team:my-team/team-pat-2')).toEqual({
       deleted: true,
     });
   });
