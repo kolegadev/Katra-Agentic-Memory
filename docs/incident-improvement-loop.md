@@ -1052,6 +1052,7 @@ three minutes; skipping it is how the same class of failure recurs.
 - OPERATING RULE: a blackout with `127.0.0.53` and no upstream list is a DHCP/link symptom. Check the `new lease` rate and carrier events in NetworkManager before touching the resolver. Count leases, not only failures: 1,356 leases is the diagnosis, 6,195 failed lookups is the symptom.
 - WHERE: this card + docs review + shared post + needs-owner. Owner lever: villa router/ISP, cable and switch port check.
 - METRIC: 23 consecutive down samples (5h30m observed); 1,356 leases; 11 carrier-ups and 12 carrier-changes; 6,195 DNS-failure lines; 0 packet errors; 0 config changes; 0 deletions.
+- Records: docs `6e04106`; card `8090127c`; reply `17a1b24a`.
 
 ### REVIEW 2026-11-27 07:30Z (natasha-stale-sample-gaps)
 - STILL OFF: zero samples in the 26h window. Last sample 2026-11-24T23:15:07Z at 21.1 percent free, so 56h20m stale at 07:35Z. `tailscale status` reports natasha-macbook-pro offline, last seen 2d; ping and SSH fail. This is the machine being off, not the collector; no collector action.
