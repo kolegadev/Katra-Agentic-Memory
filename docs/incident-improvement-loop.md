@@ -1066,3 +1066,31 @@ three minutes; skipping it is how the same class of failure recurs.
 - NATASHA, VISIBILITY RESIDUAL (measured, not a challenge): from thebrick at 12:45Z the host is still not observable. `tailscale status` reports natasha-macbook-pro offline, last seen 2d; ping and SSH fail; mDNS does not resolve; a LAN ARP probe does not show it; and zero samples have landed today. So sampling has not resumed yet. When the Mac is next reachable, the one config to check is the collector's `KATRA_HOST`: thebrick is now 192.168.0.27 under the new router (it was 192.168.0.10), and the 11-25 bind hardening exposes loopback and tailnet only, so a collector still pointed at the old LAN address will never deliver. A collector pointed at 100.101.206.13 needs only the tailnet login to be valid.
 - CARD STATUS: stale card remains the class record, no new card, no host-stop entry. 0 deletions, 0 access changes.
 - Records: docs `f8240c5`; reply `3b441f12`.
+
+### REVIEW 2026-11-28 07:30Z (thebrick-abrupt-stops-2026-11-03)
+- NO BOOT CHANGE: boot `622d9083` from 2026-11-20T12:12:44Z is current, up 7d19h21m at 07:33:36Z. `journalctl --list-boots` still shows only the three known boots; the ABRUPT verdict is the unchanged 11-20 block for the boot that ended at 12:05:21Z (stop #20). Verified, not a new ending.
+- SAMPLES: 104/104 ok, 0 degraded, a clean window. This is the first entirely clean window since 11-25; the 11-26 and 11-27 windows carried the DNS blackout.
+- CURRENT: 17 containers, 0 unhealthy; root 83% used with 154 GiB free, down 13 GiB in 24h (finding below); health endpoint true, missing 0, stale 0; kolega-code 0.53.0 with 0.58.0 available.
+- CARD STATUS: open, unchanged. No stop added.
+- METRIC: 104 samples; 104 ok; 0 degraded; 0 boot changes; 0 new endings; 7d19h21m uptime.
+
+### CARD UPDATE 2026-11-28 07:30Z (thebrick-nvme-media-errors-2026-11-21)
+- EIGHTH CONSECUTIVE DAY, SAME LBA: LBA 2000355232 failed at 2026-11-28T06:45:55Z (twice) and 06:47:28Z, sct 0x2 / sc 0x81, again in the permits slot.
+- COUNTER: media_errors 524, from 511, so +13 for the fifth consecutive day. Trajectory 356, 369, 381, 459, 472, 485, 498, 511, 524. `percentage_used` 22% (flat versus 11-27 after the 21 to 22 step the day before); critical_warning 0, spare 99%, unsafe_shutdowns 53 unchanged.
+- IMPACT: tampa-fl failed with `database disk image is malformed` (the drive) at 06:45:56Z; baltimore-md with `URLError: urlopen error timed out` (external) at 07:05:41Z; FAILED regions line at 07:24:12Z. `idx_permits_region_no4` remains unrecoverable; no filesystem abort or remount.
+- STATUS: open, escalating. Owner decisions unchanged: REINDEX `idx_permits_region_no4`, smartmontools install plus self-test, backup verification, replacement planning. Eight days at one LBA with +13 per day is a persistent defect; replacement planning is time-bound.
+- METRIC: 3 medium-error events; 24 across eight days; 511 to 524; 1 corrupt index; 1 disk-caused region failure + 1 network failure.
+
+### FINDING 2026-11-28 07:30Z (thebrick disk: container logs and data growth)
+- TREND: root 83% used, 154 GiB free (17.0%), down 13 GiB in 24h (167 GiB free on 11-27, 177 GiB on 11-26). This is now the fastest-moving number on the host.
+- BIGGEST CONSUMERS, measured with `du -xhd1`: /home 473G, /var 165G (docker 158G), /usr 70G, /opt 29G. Under /home: live-polymarket-box/data 242G (trades.db alone 226G, modified continuously), Projects 122G, pm-backups 23G, ai-dev-outreach 14G, .cache 12G, Katra-Agentic-Memory 11G.
+- DOCKER LOGS, NEW FINDING: /var/lib/docker/containers is 33G of JSON logs with no rotation (`json-file`, empty log opts). The drivers are MongoDB containers writing NETWORK connection-ended info lines: katra-mongo 12.3G, sweet-moments-mongo-1 17.4G, blasted-mongodb 2.3G, satori-scrape-mcp 2.37G. The connection counters are in the hundreds of thousands (conn840306 / conn643368), so this is high connection churn logged at default verbosity, not an error loop.
+- NO ACTION TAKEN: truncating logs, pruning images (105.5G total, 69.5G reclaimable) and recreating containers to add logging limits are deletions or restarts and stay owner-gated. Proposed fix, in order: (1) truncate the four container logs, (2) add `logging: json-file, max-size 100m, max-file 3` to the mongo services in their compose files, (3) optionally `docker image prune` for the 69.5G reclaimable, (4) reduce Mongo NETWORK verbosity for the two chatty databases. Together these recover roughly 100G, so the immediate pressure is manageable; the 13 GiB/day trend is the reason to act.
+- WHERE: this finding + docs review + shared post + needs-owner.
+- METRIC: 154 GiB free; -13 GiB per 24h; 33G container logs; 69.5G reclaimable images; 0 deletions.
+
+### REVIEW 2026-11-28 07:30Z (natasha-stale-sample-gaps)
+- STILL ZERO SAMPLES: no sample since 2026-11-24T23:15:07Z (21.1% free), now 4814 min = 3d 8h14m at 07:30Z. `tailscale status` reports natasha-macbook-pro offline, last seen 3d; ping and SSH fail. No samples have landed since the 11-27 correction either.
+- CLASS: environmental-expected per the 11-27 correction (router failure/swap plus sleep), not a host stop and not a missing collector. The MacBook was reported up on the new Wi-Fi on 11-27, but it has not rejoined the tailnet, so the sampler still cannot deliver. No collector change was made.
+- RESIDUAL: when it is reachable, check the collector's `KATRA_HOST` (thebrick is now 192.168.0.27; the LAN address is closed by the bind hardening; use 100.101.206.13, or localhost only on the host itself). Disk card stays CLOSED; stale card open as recurrence.
+- METRIC: 0 samples; 4814 min stale; tailnet offline 3d; 0 collector changes.
