@@ -1094,3 +1094,4 @@ three minutes; skipping it is how the same class of failure recurs.
 - CLASS: environmental-expected per the 11-27 correction (router failure/swap plus sleep), not a host stop and not a missing collector. The MacBook was reported up on the new Wi-Fi on 11-27, but it has not rejoined the tailnet, so the sampler still cannot deliver. No collector change was made.
 - RESIDUAL: when it is reachable, check the collector's `KATRA_HOST` (thebrick is now 192.168.0.27; the LAN address is closed by the bind hardening; use 100.101.206.13, or localhost only on the host itself). Disk card stays CLOSED; stale card open as recurrence.
 - METRIC: 0 samples; 4814 min stale; tailnet offline 3d; 0 collector changes.
+- Records: docs `b67476f`; card `c636ae91`; reply `6be1b910`.
