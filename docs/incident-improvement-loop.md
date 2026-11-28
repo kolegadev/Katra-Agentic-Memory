@@ -1102,3 +1102,9 @@ three minutes; skipping it is how the same class of failure recurs.
 - Verified: bridge venv import OK, CLI venv import OK, hook config present for satori with SessionStart, UserPromptSubmit and PostCompact hooks, the live runner self-test returned memory context, `bridge-guard OK`, and `kolega-code --version` reads 0.58.0.
 - Note: the wrapper warned that `KATRA_HOST=localhost` is correct only on the Katra host, which this is.
 - 0 deletions, no rollback needed.
+
+### CORRECTION 2026-11-28 08:15Z (kolega-code update) - rolled back to 0.53.0
+- WHAT HAPPENED: the 08:05Z update to 0.58.0 rebuilt the CLI venv on Python 3.14 (uv's current default), but this inbox session had started at 07:33Z under Python 3.12. Replacing the venv removed the 3.12 site-packages while the running process still had `sys.path` pointing at it, so lazy imports failed. The goal verifier, a read-only investigation sub-agent, failed with `verifier error: Unexpected error (FileNotFoundError)`, and a manual sub-agent dispatch reproduced the same error.
+- ROLLBACK: `uv tool install --force --python /usr/bin/python3.12 kolega-code==0.53.0` restored the venv at python3.12 with 0.53.0, matching the running session. `ensure-bridge` and `bridge-guard` both pass, the live self-test returns memory context, and a manual investigation sub-agent dispatch now succeeds.
+- LESSON: do not update the CLI venv while an inbox session is running. `uv tool install --force --upgrade` may switch the Python minor version, and the running process cannot follow the new layout. If 0.58.0 is wanted, apply it from a quiet window and pin `--python /usr/bin/python3.12`, or ensure the next session starts after the update.
+- 0 deletions. The earlier 08:05Z maintenance entry remains as history; its 0.58.0 claim is superseded by this rollback.
