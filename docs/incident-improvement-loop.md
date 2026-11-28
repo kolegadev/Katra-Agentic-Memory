@@ -1095,3 +1095,10 @@ three minutes; skipping it is how the same class of failure recurs.
 - RESIDUAL: when it is reachable, check the collector's `KATRA_HOST` (thebrick is now 192.168.0.27; the LAN address is closed by the bind hardening; use 100.101.206.13, or localhost only on the host itself). Disk card stays CLOSED; stale card open as recurrence.
 - METRIC: 0 samples; 4814 min stale; tailnet offline 3d; 0 collector changes.
 - Records: docs `b67476f`; card `c636ae91`; reply `6be1b910`.
+
+### MAINTENANCE 2026-11-28 08:05Z (kolega-code 0.53.0 -> 0.58.0)
+- Trigger: the 07:30Z review reported 0.53.0 with 0.58.0 available, and the version target had climbed from 0.55.0 on 11-24 to 0.58.0 today.
+- Action: ran the canonical wrapper `integrations/kolega-code/scripts/kolega-update.sh` with `KATRA_USER_ID=satori KATRA_HOST=localhost`. It upgraded via `uv tool install --force --upgrade kolega-code`, re-asserted the bridge, and ran the guard.
+- Verified: bridge venv import OK, CLI venv import OK, hook config present for satori with SessionStart, UserPromptSubmit and PostCompact hooks, the live runner self-test returned memory context, `bridge-guard OK`, and `kolega-code --version` reads 0.58.0.
+- Note: the wrapper warned that `KATRA_HOST=localhost` is correct only on the Katra host, which this is.
+- 0 deletions, no rollback needed.
