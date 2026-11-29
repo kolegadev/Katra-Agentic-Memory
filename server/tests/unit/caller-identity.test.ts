@@ -11,7 +11,7 @@ import { DEFAULT_USER_ID } from '../../src/services/memory/memory-scope-service.
 describe('Caller Identity (AsyncLocalStorage)', () => {
   it('getCaller returns the safe default outside any context', () => {
     const caller = getCaller();
-    expect(caller).toEqual({ user_id: DEFAULT_USER_ID, trusted: false });
+    expect(caller).toEqual({ user_id: DEFAULT_USER_ID, trusted: false, resolved: false });
   });
 
   it('getCaller never throws outside any context', () => {
@@ -19,7 +19,7 @@ describe('Caller Identity (AsyncLocalStorage)', () => {
   });
 
   it('SAFE_DEFAULT_CALLER matches the documented fallback shape', () => {
-    expect(SAFE_DEFAULT_CALLER).toEqual({ user_id: DEFAULT_USER_ID, trusted: false });
+    expect(SAFE_DEFAULT_CALLER).toEqual({ user_id: DEFAULT_USER_ID, trusted: false, resolved: false });
   });
 
   it('runWithCaller makes the identity visible to sync code inside', () => {
@@ -50,7 +50,7 @@ describe('Caller Identity (AsyncLocalStorage)', () => {
       expect(getCaller()).toEqual(outer);
     });
     // default restored after runWithCaller returns
-    expect(getCaller()).toEqual({ user_id: DEFAULT_USER_ID, trusted: false });
+    expect(getCaller()).toEqual({ user_id: DEFAULT_USER_ID, trusted: false, resolved: false });
   });
 
   it('does not leak identity between sibling scopes', async () => {

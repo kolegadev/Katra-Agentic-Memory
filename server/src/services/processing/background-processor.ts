@@ -446,7 +446,6 @@ export class BackgroundProcessor {
     // A session that re-writes a growing transcript hands the extractor the
     // same prefix every turn; only the suffix past the cursor is new. This is
     // what stops the same facts being re-derived, re-stored and merged again.
-    assertVaultCollectionAllowed('episodic_events', 'background-processor:processEvent');
     // Only a transcript event may read or advance a cursor: the extraction
     // dispatch writes derived events (activities) into the SAME session_id, and
     // those have no message — letting them advance the cursor made the next
@@ -485,6 +484,7 @@ export class BackgroundProcessor {
     }
 
     // Build extraction context with conversation history
+    assertVaultCollectionAllowed('episodic_events', 'background-processor:processEvent');
     const recentEvents = await this.memoryManager.get_session_events(sessionId, 5);
     const conversationHistory = recentEvents
       .filter(e => e.content?.message && e.id !== eventId)

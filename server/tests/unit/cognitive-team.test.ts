@@ -1416,6 +1416,7 @@ describe('cognitive team — the independent first pass', () => {
       childLabel: 'agent-child',
       mode: 'creative',
       caller: LEAD,
+      now: scenarioNow,
     });
     // No trace for this identity ⇒ blocked, by name.
     const planned = await planFirstPass(db.asDb(), {
