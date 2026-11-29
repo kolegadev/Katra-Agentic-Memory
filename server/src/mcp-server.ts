@@ -4283,6 +4283,7 @@ function registerHandlers(server: Server, getIdentity?: () => CallerIdentity) {
         case 'get_cognitive_baton':
         case 'checkpoint_mission':
         case 'resume_mission':
+        case 'set_mission_shared_id':
           // contract #5: with the flag off these tools must be indistinguishable
           // from not existing — the dispatch itself throws Unknown tool.
           result = await dispatchCognitiveTool(name, args, caller); break;
