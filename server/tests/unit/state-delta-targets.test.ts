@@ -156,19 +156,19 @@ describe('state-delta target resolution fails closed', () => {
 
   it('accepts a RAW-STRING value on a /status path \u2014 the form a caller naturally sends', async () => {
     // Regression: the applier originally read op0.value.status, which is
-    // undefined when value is the raw string 'met'. The delta was ACCEPTED,
+    // undefined when value is the raw string 'partial'. The delta was ACCEPTED,
     // the version advanced, and the criterion did not change: the same
     // accepted-but-ineffective class this file exists to catch. Every other
     // test here passed while this was broken, because they all used the
     // {status: ...} object form and real callers use the string form.
     await fresh();
     const d = await deltas.submitDelta(
-      targetDelta(1, 'crit-raw-1', 'SUCCESS_CRITERION_UPDATED', '/success_criteria/c1/status', 'met'),
+      targetDelta(1, 'crit-raw-1', 'SUCCESS_CRITERION_UPDATED', '/success_criteria/c1/status', 'partial'),
       { actorId: 'agent-a' },
     );
     expect(d.status).toBe('accepted');
     const s = await missions.getMissionState('test_mission_targets');
-    expect(s!.success_criteria.find(c => c.id === 'c1')!.status).toBe('met');
+    expect(s!.success_criteria.find(c => c.id === 'c1')!.status).toBe('partial');
     expect(s!.success_criteria.find(c => c.id === 'c2')!.status).toBe('unmet');
   });
 
@@ -426,14 +426,14 @@ describe('state-delta target resolution fails closed', () => {
       { actorId: 'agent-a' },
     );
     const b = await deltas.submitDelta(
-      targetDelta(2, 'parity-crit-1', 'SUCCESS_CRITERION_UPDATED', '/success_criteria/c1/status', 'met'),
+      targetDelta(2, 'parity-crit-1', 'SUCCESS_CRITERION_UPDATED', '/success_criteria/c1/status', 'partial'),
       { actorId: 'agent-a' },
     );
     expect(a.status).toBe('accepted');
     expect(b.status).toBe('accepted');
     const s = await missions.getMissionState('test_mission_targets');
     expect(s!.objectives!.find(o => o.id === 'o2')!.status).toBe('ready');
-    expect(s!.success_criteria.find(c => c.id === 'c1')!.status).toBe('met');
+    expect(s!.success_criteria.find(c => c.id === 'c1')!.status).toBe('partial');
   });
 
   it('still accepts a real OBJECTIVE_UPDATED value', async () => {

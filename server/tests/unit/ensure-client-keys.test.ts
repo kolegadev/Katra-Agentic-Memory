@@ -184,14 +184,14 @@ describe('ensureClientKeys', () => {
       headers: { 'x-mcp-auth': captured.plaintext.get('agent-a')! },
       url: '/mcp',
     });
-    expect(identity).toEqual({ user_id: 'agent-a', trusted: false });
+    expect(identity).toEqual({ user_id: 'agent-a', trusted: false, resolved: true });
 
     const agentBIdentity = await resolveCallerIdentity({
       remoteAddress: '192.168.1.99',
       headers: { authorization: `Bearer ${captured.plaintext.get('agent-b')!}` },
       url: '/mcp',
     });
-    expect(agentBIdentity).toEqual({ user_id: 'agent-b', trusted: false });
+    expect(agentBIdentity).toEqual({ user_id: 'agent-b', trusted: false, resolved: true });
 
     // The legacy env key resolves to katra untrusted.
     const legacyIdentity = await resolveCallerIdentity({
@@ -199,6 +199,6 @@ describe('ensureClientKeys', () => {
       headers: { authorization: `Bearer ${LEGACY_MCP_KEY}` },
       url: '/mcp',
     });
-    expect(legacyIdentity).toEqual({ user_id: 'katra', trusted: false });
+    expect(legacyIdentity).toEqual({ user_id: 'katra', trusted: false, resolved: true });
   });
 });
