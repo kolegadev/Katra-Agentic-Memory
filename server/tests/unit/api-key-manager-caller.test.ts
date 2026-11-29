@@ -91,24 +91,24 @@ describe('resolveCallerIdentity', () => {
 
   it('loopback → { user_id: katra, trusted: true } (no key required)', async () => {
     const identity = await resolveCallerIdentity(remoteReq('127.0.0.1', {}));
-    expect(identity).toEqual({ user_id: 'katra', trusted: true });
+    expect(identity).toEqual({ user_id: 'katra', trusted: true, resolved: true });
   });
 
   it('loopback wins even when a key is presented', async () => {
     const identity = await resolveCallerIdentity(remoteReq('::ffff:127.0.0.1', { 'x-mcp-auth': AGENT_A_KEY }));
-    expect(identity).toEqual({ user_id: 'katra', trusted: true });
+    expect(identity).toEqual({ user_id: 'katra', trusted: true, resolved: true });
   });
 
   it('key mapped in client_keys → { user_id, trusted: false } (Bearer)', async () => {
     registerClientKeyIdentity(hashApiKey(AGENT_A_KEY), 'agent-a');
     const identity = await resolveCallerIdentity(remoteReq('192.0.2.50', { authorization: `Bearer ${AGENT_A_KEY}` }));
-    expect(identity).toEqual({ user_id: 'agent-a', trusted: false });
+    expect(identity).toEqual({ user_id: 'agent-a', trusted: false, resolved: true });
   });
 
   it('key mapped in client_keys via x-mcp-auth; query token no longer resolves', async () => {
     registerClientKeyIdentity(hashApiKey(AGENT_B_KEY), 'agent-b');
     expect(await resolveCallerIdentity(remoteReq('192.0.2.50', { 'x-mcp-auth': AGENT_B_KEY })))
-      .toEqual({ user_id: 'agent-b', trusted: false });
+      .toEqual({ user_id: 'agent-b', trusted: false, resolved: true });
     // The `?token=` carrier was removed on 2026-11-25: a key in the URL must not
     // authenticate at all, mapped or not.
     expect(await resolveCallerIdentity(remoteReq('192.0.2.50', {}, `/mcp?token=${AGENT_B_KEY}`)))
@@ -132,7 +132,7 @@ describe('resolveCallerIdentity', () => {
     process.env.KATRA_API_KEY = ADMIN_KEY;
     await ensureApiKeys();
     const identity = await resolveCallerIdentity(remoteReq('192.0.2.50', { authorization: `Bearer ${ADMIN_KEY}` }));
-    expect(identity).toEqual({ user_id: 'katra', trusted: true });
+    expect(identity).toEqual({ user_id: 'katra', trusted: true, resolved: true });
   });
 
   it('no key, non-loopback → null', async () => {
