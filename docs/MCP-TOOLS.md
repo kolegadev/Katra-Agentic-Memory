@@ -39,14 +39,14 @@ Feature flags grow the same surface. Totals are `tools/list` counts:
 | `FOCUSED_IMAGINATION=1` | **94** | +10 — `run_focused_consolidation`, `get_salience_trace`, `generate_imagination_seeds`, `get_idea_archive`, `run_imagination_cycle`, `get_creative_baton`, `baton_candidates_to_work_items`, `record_candidate_outcome`, `get_imagination_metrics`, `record_experiment_observation` (catalogued below) |
 | `FOCUSED_IMAGINATION=1` + `CREATIVE_BATON_PROMOTION=1` | **95** | +1 — `promote_creative_baton` (the promotion flag on its own adds nothing: it is meaningless without the family flag) |
 | `COGNITIVE_TEAM_ALLOCATION=1` | **90** | +6 — `assign_thinking_mode`, `get_active_mode`, `create_inheritance_envelope`, `allocate_cognitive_portfolio`, `plan_independent_first_pass`, `synthesize_portfolios` (catalogued below; the family is gated on its own flag, so a deployment may run the single-agent imagination surface without ever assembling a team) |
-| `COGNITIVE_CONTROL_ENABLED=read` or `write` | **109** | +25 — mission state, state deltas, epistemic ledger, batons, allocator evidence/counterfactuals, skill-candidate lifecycle (`server/src/services/mission-cognition/`) |
-| `COGNITIVE_SCHEDULER_MODE=shadow` or `recommend` or `allocate_internal` (with the row above) | **122** | +13 more — scheduler queue/decision, uncertainty, trigger and experiment tools |
-| `PER_IDENTITY_PERSONALITY=1` with a cognitive-control row | **85 / 110 / 123** | both — the flags are independent |
+| `COGNITIVE_CONTROL_ENABLED=read` or `write` | **110** | +26 — mission state, state deltas, epistemic ledger, batons, allocator evidence/counterfactuals, skill-candidate lifecycle (`server/src/services/mission-cognition/`) |
+| `COGNITIVE_SCHEDULER_MODE=shadow` or `recommend` or `allocate_internal` (with the row above) | **123** | +13 more — scheduler queue/decision, uncertainty, trigger and experiment tools |
+| `PER_IDENTITY_PERSONALITY=1` with a cognitive-control row | **85 / 111 / 124** | both — the flags are independent |
 
 `FOCUSED_IMAGINATION` is independent of every row above: it adds its **10** (and its **11th** with
 `CREATIVE_BATON_PROMOTION`) wherever it is set — **94 / 95** for the family on the promotion flag
-off and on, **95** with `PER_IDENTITY_PERSONALITY=1`, **96** with both, **120** with the
-cognitive-control row, **133** with a scheduler mode, and **134** with all of them on. (ITER-5
+off and on, **95** with `PER_IDENTITY_PERSONALITY=1`, **96** with both, **121** with the
+cognitive-control row, **134** with a scheduler mode, and **135** with all of them on. (ITER-5
 contributed the salience trace pair, ITER-6 the imagination pair, ITER-7 the
 cycle/baton/adapter/outcome quartet and — behind the second flag — the promotion, and ITER-9 the
 metrics read plus the one gated experiment-observation write; the default surface is unchanged
@@ -54,8 +54,8 @@ because every one of them is flag-gated.)
 
 `COGNITIVE_TEAM_ALLOCATION` is independent of every other row as well: it adds its **6**
 wherever it is set — **90** on its own, **91** with `PER_IDENTITY_PERSONALITY=1`, **100** with
-`FOCUSED_IMAGINATION=1`, **101** with the promotion flag too, **115** with the cognitive-control row,
-**128** with a scheduler mode and **140** with everything on. (ITER-8 contributed the team layer:
+`FOCUSED_IMAGINATION=1`, **101** with the promotion flag too, **116** with the cognitive-control row,
+**129** with a scheduler mode and **141** with everything on. (ITER-8 contributed the team layer:
 expiring thinking modes, the bounded inheritance envelope, the portfolio allocator, the independent
 first pass and synthesis.)
 
