@@ -17,7 +17,7 @@ registry existed, and that no number was invented on the way:
   4. resolve_profile still drops unknown weights, re-pins agent_message to 10.0
      even when a caller overrides it, and accepts scoring overrides only for
      known keys
-  5. every profile matches the pre-change module at 48ba7e6 (read from git, so
+  5. every profile matches the pre-change module at f8b745c (read from git, so
      the expectation cannot be self-reported). Skipped loudly if the checkout
      cannot provide that commit.
 """
@@ -38,7 +38,7 @@ REPO_ROOT = HERE.parents[2]
 REGISTRY_PATH = REPO_ROOT / "shared" / "personality" / "registry.json"
 GENERATED_PATH = BRIDGE_DIR / "personality_registry.generated.py"
 
-PRE_CHANGE_COMMIT = "48ba7e6"
+PRE_CHANGE_COMMIT = "f8b745c"
 PRE_CHANGE_FILE = "integrations/kolega-code/kolega_katra_bridge/personality.py"
 
 SCORING_FIELDS = {

@@ -13,7 +13,7 @@
  *      with agent_message pinned at 10.0 and unknown names falling back to
  *      `balanced`;
  *   4. zero drift: every profile is field-for-field and source-for-source what
- *      the pre-registry module shipped at 48ba7e6 (evaluated from git, not
+ *      the pre-registry module shipped at f8b745c (evaluated from git, not
  *      transcribed).
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -45,7 +45,7 @@ const PY_ARTIFACT_REL = 'integrations/kolega-code/kolega_katra_bridge/personalit
 const ARTIFACT_RELS = [TS_ARTIFACT_REL, PY_ARTIFACT_REL];
 
 /** The commit the registry canonicalises; pre-change values are read from it. */
-const PRE_CHANGE_COMMIT = '48ba7e6';
+const PRE_CHANGE_COMMIT = 'f8b745c';
 const PRE_CHANGE_FILE = 'server/src/services/integration/personality-profiles.ts';
 
 const EXPECTED_PROFILES = [

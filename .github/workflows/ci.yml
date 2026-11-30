@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           # The bridge's registry check reads the pre-change module out of git
-          # (48ba7e6) to prove no profile value drifted; a shallow clone can
+          # (f8b745c) to prove no profile value drifted; a shallow clone can
           # only skip that proof. The history is a few megabytes.
           fetch-depth: 0
 

@@ -11,7 +11,7 @@
  *   2. resolution is READ-ONLY: no document is created, changed or deleted by
  *      a read in any flag state (document snapshots + write spies);
  *   3. `update()` validation is IDENTICAL to the pre-iteration PUT sanitiser,
- *      extracted from `git show 48ba7e6:` and evaluated here (not transcribed);
+ *      extracted from `git show f8b745c:` and evaluated here (not transcribed);
  *   4. writes: version starts at 1 and increments, `origin` is server-owned,
  *      flag-off writes target the legacy global record, and an untrusted
  *      caller can never write another identity's record.
@@ -858,7 +858,7 @@ describe('updatePersonalityConfig — guarded create and repairable versions', (
 
 // ── Validation parity with the pre-iteration sanitiser ───────────────────
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const PRE_CHANGE_COMMIT = '48ba7e6';
+const PRE_CHANGE_COMMIT = 'f8b745c';
 const PRE_CHANGE_FILE = 'server/src/routes/admin-routes.ts';
 
 /** The old route's sanitising block, extracted from git and compiled. */
@@ -978,7 +978,7 @@ const VALIDATION_CASES: Array<[string, unknown]> = [
 ];
 
 describe('sanitizePersonalityPatch — parity with the pre-iteration PUT sanitiser', () => {
-  it('extracts the sanitiser from 48ba7e6 (the block exists and compiles)', () => {
+  it('extracts the sanitiser from f8b745c (the block exists and compiles)', () => {
     const sanitize = extractPreviousSanitizer();
     const out = sanitize({ personality: 'balanced', source_weights: { missions: 3 } });
     expect(out.personality).toBe('balanced');
