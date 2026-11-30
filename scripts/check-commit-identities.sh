@@ -31,9 +31,16 @@ fail=0
 # account setting: enable "Keep my email addresses private" so web-flow
 # commits are authored as `<id>+<login>@users.noreply.github.com`.
 #
-# Deliberately not `--all`, and not `HEAD`: in CI, HEAD *is* the synthetic
-# merge commit, so including it would reintroduce exactly what is excluded.
-REFS=(--branches --remotes --tags)
+# Deliberately not `--all`, not `--remotes`, and not `HEAD`:
+#   --all / --remotes   also match refs/remotes/pull/<n>/merge, which is
+#                       exactly the synthetic commit above (actions/checkout
+#                       stores it under refs/remotes).
+#   HEAD                in CI *is* that merge commit.
+# So: local branches, origin's remote-tracking branches, and tags.
+REFS=(--branches --tags)
+if git for-each-ref --format='%(refname)' refs/remotes/origin | head -1 | grep -q .; then
+  REFS+=(--remotes=origin)
+fi
 if ! git log "${REFS[@]}" --format=%H -n 1 >/dev/null 2>&1; then
   REFS=(HEAD)
 fi
