@@ -2716,7 +2716,7 @@ async function handleGetJournal(args: unknown): Promise<TextContent[]> {
   return [{ type: 'text', text: lines.join('\n') }];
 }
 
-async function handleStoreJournal(args: unknown): Promise<TextContent[]> {
+export async function handleStoreJournal(args: unknown): Promise<TextContent[]> {
   // Log raw args to catch transport-level truncation issues
   const rawEntry = (args as any)?.entry;
   if (rawEntry === undefined || rawEntry === null) {
@@ -2733,13 +2733,19 @@ async function handleStoreJournal(args: unknown): Promise<TextContent[]> {
   // is ignored; journal docs never carry shared_id.
   const scope = resolveWriteScope({ caller: getCaller(), kind: 'journal', requested: input });
 
+  // `timestamp` and `created_at` are BOTH written on purpose. The heartbeat
+  // writer (scripts/python/adaptive_heartbeat.py) has always written
+  // `created_at`; this writer used to write only `timestamp`, so every reader
+  // that sorted or filtered on `created_at` silently skipped MCP-written rows.
+  const now = new Date();
   const doc: Record<string, unknown> = {
     user_id: scope.user_id,
     text: input.entry,
     entry: input.entry,
     source: input.source,
     tags: input.tags || [],
-    timestamp: new Date(),
+    timestamp: now,
+    created_at: now,
   };
 
   // NOTE: scope.shared_id is always null for personal kinds — no shared_id
@@ -3162,26 +3168,39 @@ async function handleWorkingMemory(args: unknown): Promise<TextContent[]> {
   return [{ type: 'text', text: '⚠️ Unknown action.' }];
 }
 
-async function handleGetAutoJournal(args: unknown): Promise<TextContent[]> {
+export async function handleGetAutoJournal(args: unknown): Promise<TextContent[]> {
   const input = GetAutoJournalInput.parse(args);
   if (!is_database_connected()) return [{ type: 'text', text: '⚠️ MongoDB disconnected.' }];
   const db = get_database();
 
   const scopeFilter = await buildScopeFilter(resolveUserId(input.user_id));
-  const filter: Record<string, unknown> = { ...scopeFilter, source: 'auto' };
-  if (input.since) filter.created_at = { $gte: new Date(input.since) };
+  // NO `source` filter. Everything in `agent_journal_auto` is auto-generated —
+  // the collection name IS the scope. Filtering source:'auto' hid every row
+  // store_journal writes here, because that tool writes source:'system'
+  // (StoreJournalInput allows only 'manual'|'system', and non-manual lands in
+  // this collection). Only the Python heartbeat sets source:'auto', so the
+  // tool used to return heartbeat injections and nothing else.
+  const filter: Record<string, unknown> = { ...scopeFilter };
+  if (input.since) {
+    // `created_at` is the field the heartbeat writer has always used and
+    // store_journal now writes too; `timestamp` covers rows written before
+    // that fix, which have no created_at.
+    const since = new Date(input.since);
+    filter.$or = [{ created_at: { $gte: since } }, { timestamp: { $gte: since } }];
+  }
 
   const entries = await db.collection('agent_journal_auto')
     .find(filter)
-    .sort({ created_at: -1 })
+    .sort({ created_at: -1, timestamp: -1 })
     .limit(input.limit)
     .toArray();
 
   const lines: string[] = [`## Auto Journal (${entries.length})`, ''];
   if (entries.length === 0) lines.push('*No auto-generated journal entries found.*');
   else entries.forEach((e: any) => {
-    lines.push(`### ${e.created_at ? new Date(e.created_at).toISOString() : '?'}`);
-    lines.push(e.entry || e.content || JSON.stringify(e));
+    const ts = e.created_at || e.timestamp;
+    lines.push(`### ${ts ? new Date(ts).toISOString() : '?'}`);
+    lines.push(e.entry || e.text || e.content || JSON.stringify(e));
     if (e.tags?.length) lines.push(`*Tags: ${e.tags.join(', ')}*`);
     lines.push('');
   });

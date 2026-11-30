@@ -112,6 +112,13 @@ export class EmbeddingService {
       return this.modelLoaded && !!this.model;
     }
 
+    // Claim the initialization slot BEFORE the first await. The pre-flight
+    // below awaits `import('fs')`, which yields the event loop — so two
+    // concurrent callers both passed the guard above, both entered the load
+    // path, and both built an ONNX pipeline (~80MB each). Setting the flag
+    // here means a latecomer takes the wait loop instead.
+    this.initializing = true;
+
     // Pre-flight: detect musl/Alpine environments where ONNX runtime will fatal-error.
     // The .node binary needs glibc which doesn't exist on Alpine/musl.
     // Attempting to load it causes an uncatchable ERR_DLOPEN_FAILED that crashes the process.
@@ -131,13 +138,14 @@ export class EmbeddingService {
       if (!hasGlibc) {
         this.initError = new Error('ONNX runtime requires glibc; Alpine/musl detected. Use a Debian-based image (node:20-slim or node:20).');
         console.warn('⚠️ Embedding disabled: ONNX runtime incompatible with musl libc (Alpine). Vector search unavailable.');
+        // Release the slot claimed above — this return is outside the try/finally.
+        this.initializing = false;
         return false;
       }
     } catch {
       // Non-fatal — proceed to try loading anyway
     }
 
-    this.initializing = true;
     try {
       console.log('🧠 Loading embedding model:', MODEL_NAME);
       const { pipeline } = await import('@xenova/transformers');
