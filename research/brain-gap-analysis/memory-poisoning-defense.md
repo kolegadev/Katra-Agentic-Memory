@@ -12,7 +12,7 @@
 
 1. [Attack Surface Taxonomy](#1-attack-surface-taxonomy)
 2. [Defense Mechanism Survey](#2-defense-mechanism-survey)
-3. [Implementation of the operator's STD-from-Stream Hypothesis](#3-implementation-of-johns-std-from-stream-hypothesis)
+3. [Implementation of the operator's STD-from-Stream Hypothesis](#3-implementation-of-the-operators-std-from-stream-hypothesis)
 4. [Graph Adversarial Robustness Techniques](#4-graph-adversarial-robustness-techniques)
 5. [Recommended Defense Architecture for Katra](#5-recommended-defense-architecture-for-katra)
 6. [References](#6-references)
