@@ -21,10 +21,27 @@ cd "$(dirname "$0")/.." || exit 1
 
 fail=0
 
+# WHAT IS SCANNED: branch, remote and tag history — the commits a human
+# authors and publishes.
+#
+# NOT SCANNED: refs/pull/*/merge. GitHub synthesises that commit when a pull
+# request opens, and it is authored with the PULL REQUEST AUTHOR'S ACCOUNT
+# EMAIL, not with anything the contributor set on the commit. Scanning it
+# turns every PR red for a value the PR cannot change, and the real fix is an
+# account setting: enable "Keep my email addresses private" so web-flow
+# commits are authored as `<id>+<login>@users.noreply.github.com`.
+#
+# Deliberately not `--all`, and not `HEAD`: in CI, HEAD *is* the synthetic
+# merge commit, so including it would reintroduce exactly what is excluded.
+REFS=(--branches --remotes --tags)
+if ! git log "${REFS[@]}" --format=%H -n 1 >/dev/null 2>&1; then
+  REFS=(HEAD)
+fi
+
 # ---- 1. machine-local addresses ----------------------------------------
 # `someone@<Host>.local` is never a valid public identity; it publishes the
 # machine name in every commit it touches.
-host_hits="$(git log --all --format='%H %an <%ae> | %cn <%ce>' \
+host_hits="$(git log "${REFS[@]}" --format='%H %an <%ae> | %cn <%ce>' \
   | grep -iE '@[A-Za-z0-9_-]+\.local>' || true)"
 
 if [ -n "$host_hits" ]; then
@@ -47,7 +64,7 @@ if [ -n "$deny" ]; then
   while IFS= read -r entry; do
     i=$((i + 1))
     case "$entry" in ''|'#'*) continue ;; esac
-    hits="$(git log --all --format='%H %an <%ae> | %cn <%ce>' \
+    hits="$(git log "${REFS[@]}" --format='%H %an <%ae> | %cn <%ce>' \
       | grep -iE "(${entry})" || true)"
     if [ -n "$hits" ]; then
       count="$(printf '%s\n' "$hits" | wc -l | tr -d ' ')"
