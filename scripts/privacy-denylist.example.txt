@@ -1,0 +1,18 @@
+# Private identity denylist — TEMPLATE ONLY.
+#
+# This file is a template. The real list is NEVER committed: it is supplied
+# either as the CI repository secret PRIVACY_DENYLIST or, locally, as
+# private/identity-denylist.txt (gitignored).
+#
+# Why: a public denylist that spells out the identities it forbids publishes
+# them again. That is the same leak in a new file.
+#
+# Format: one matchable regular expression fragment per line, case-insensitive.
+# Blank lines and lines starting with # are ignored.
+#
+# The entries below are deliberately fake — they show the shape, not any real
+# person, agent or host.
+
+example-agent
+example-host
+someone@example\.invalid

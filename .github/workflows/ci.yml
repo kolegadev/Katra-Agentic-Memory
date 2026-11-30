@@ -111,7 +111,11 @@ jobs:
     name: privacy lint
     runs-on: ubuntu-latest
     steps:
+      # Full history: the commit-identity gate reads every commit, and a
+      # depth-1 checkout would silently pass.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: private/ must stay untracked
         run: |
@@ -122,30 +126,21 @@ jobs:
             exit 1
           fi
 
-      - name: no personal or agent names in tracked files
+      # Whole-tree scan: deployment addresses, absolute home paths, tracked
+      # .env / private/, and (when the secret exists) the private name list.
+      #
+      # The name list lives in a repository SECRET, not in the script: a public
+      # denylist would re-publish the identities it forbids. Without the secret
+      # (forks, PRs from forks) the structural checks still run.
+      - name: no private data in tracked files
+        env:
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
         run: bash scripts/check-no-personal-names.sh
 
-      - name: no personal paths or addresses in tracked files
-        run: |
-          # Absolute home paths (the generic /home/you/ example in docs is allowed).
-          hits="$(git grep -nE '/home/[A-Za-z0-9_.-]+/|/Users/[A-Za-z0-9_.-]+/' -- . ':!private' | grep -vE '/home/you/' || true)"
-          if [ -n "$hits" ]; then
-            echo "$hits"
-            echo "::error::absolute home paths found in tracked files — use ~ or \$HOME"
-            exit 1
-          fi
-          # Tailscale CGNAT addresses outside the vault SSRF-guard code/docs.
-          hits="$(git grep -nE '100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}' -- integrations scripts watcher helm dashboard sdks terraform docker-compose.yml install.sh README.md || true)"
-          if [ -n "$hits" ]; then
-            echo "$hits"
-            echo "::error::tailscale CGNAT address found in tracked files"
-            exit 1
-          fi
-          # Only .env.example may be tracked.
-          env_files="$(git ls-files | grep -E '(^|/)\.env$' || true)"
-          if [ -n "$env_files" ]; then
-            echo "::error::tracked .env file(s): $env_files"
-            exit 1
-          fi
-          echo "privacy lint: clean"
+      # The leak class no content scan can see: author/committer identity,
+      # personal addresses and machine hostnames on the commits themselves.
+      - name: no personal or agent identities on commits
+        env:
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
+        run: bash scripts/check-commit-identities.sh
 

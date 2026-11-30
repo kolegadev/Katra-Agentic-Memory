@@ -1,27 +1,98 @@
 #!/usr/bin/env bash
-# Tracked files must not name people or agents.
+# Tracked files must not carry private data: deployment addresses, absolute
+# home paths, a tracked .env, or a tracked private/ tree.
 #
-# Deployment identities live in env vars, config and private/, never in the repository. This check
-# exists because the rule was written in AGENTS.md and then violated 500+ times: a rule CI does not
-# measure is an aspiration, and aspirations rot.
+# THIS SCRIPT CONTAINS NO NAMES ON PURPOSE. A public denylist that spells out
+# the identities it forbids re-publishes them — the first revision of this
+# check listed every agent and the operator's surname in the clear, which is
+# the same leak in a new place. The name list is supplied at run time through
+# PRIVACY_DENYLIST (a CI repository secret, or private/identity-denylist.txt
+# locally). The structural checks below need no list and always run.
 #
-# The wordlist is in this file, so this file excludes itself from its own scan.
+# Why the check exists: the rule was written in AGENTS.md and then violated
+# 500+ times. A rule CI does not measure is an aspiration, and aspirations rot.
+#
+# SCOPE IS THE WHOLE TREE. An earlier revision scanned only a hand-listed set
+# of paths for addresses and omitted `docs/`, which is why the public history
+# carried hundreds of host references for months. A denylist that does not
+# cover every path cannot fail closed.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
-PATTERN='agent-a|agent-c|agent-d|agent-e|agent-f|operator|operator'
+fail=0
 
-hits="$(git grep -nIiE "$PATTERN" -- . \
+# ---- 1. deployment addresses -------------------------------------------
+# Placeholder ranges are allowed by construction:
+#   100.64.0.x   tailnet placeholders + the vault SSRF-guard CIDR
+#   192.0.2.x    TEST-NET-1
+#   203.0.113.x  TEST-NET-3
+ADDRS='100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|[0-9a-z-]+\.ts\.net'
+
+addr_hits="$( { git grep -nIiE "$ADDRS" -- . \
   ':!private' \
   ':!scripts/check-no-personal-names.sh' \
-  ':!*.lock' || true)"
+  ':!*.lock' || true; } | grep -vE '100\.64\.0\.[0-9]' || true )"
 
-if [ -n "$hits" ]; then
-  count="$(printf '%s\n' "$hits" | wc -l | tr -d ' ')"
-  printf '%s\n' "$hits" | head -40
-  echo
-  echo "::error::${count} personal or agent name(s) in tracked files — use a role word in prose, or an env/config value for an identity"
-  exit 1
+if [ -n "$addr_hits" ]; then
+  printf '%s\n' "$addr_hits" | head -40
+  echo "::error::deployment address(es) in tracked files — placeholders are 100.64.0.x, 192.0.2.x, 203.0.113.x"
+  fail=1
 fi
 
-echo "no personal or agent names in tracked files"
+# ---- 2. absolute home paths --------------------------------------------
+# The generic /home/you/ and /Users/you/ examples in docs are allowed.
+path_hits="$(git grep -nE '/home/[A-Za-z0-9_.-]+/|/Users/[A-Za-z0-9_.-]+/' -- . ':!private' \
+  | grep -vE '/(home|Users)/you/' || true)"
+
+if [ -n "$path_hits" ]; then
+  printf '%s\n' "$path_hits" | head -40
+  echo "::error::absolute home paths in tracked files — use ~ or \$HOME"
+  fail=1
+fi
+
+# ---- 3. tracked .env and private/ --------------------------------------
+env_files="$(git ls-files | grep -E '(^|/)\.env$' || true)"
+if [ -n "$env_files" ]; then
+  echo "::error::tracked .env file(s):"
+  echo "$env_files"
+  fail=1
+fi
+
+tracked_private="$(git ls-files private/ || true)"
+if [ -n "$tracked_private" ]; then
+  echo "::error::Files under private/ are tracked — copy with plain cp/mv; an explicit git add bypasses .gitignore."
+  echo "$tracked_private"
+  fail=1
+fi
+
+# ---- 4. optional name denylist -----------------------------------------
+# One name per line. Supplied by CI secret or a local private/ file, never
+# committed. Silence when unset is deliberate: forks and local clones that
+# lack the secret still get checks 1-3.
+deny=""
+if [ -n "${PRIVACY_DENYLIST:-}" ]; then
+  deny="$PRIVACY_DENYLIST"
+elif [ -f private/identity-denylist.txt ]; then
+  deny="$(cat private/identity-denylist.txt)"
+fi
+
+if [ -n "$deny" ]; then
+  pattern="$(printf '%s\n' "$deny" | grep -vE '^\s*(#|$)' | paste -sd'|' -)"
+  if [ -n "$pattern" ]; then
+    name_hits="$(git grep -nIiE "(${pattern})" -- . \
+      ':!private' \
+      ':!scripts/check-no-personal-names.sh' \
+      ':!scripts/check-commit-identities.sh' \
+      ':!*.lock' || true)"
+    if [ -n "$name_hits" ]; then
+      printf '%s\n' "$name_hits" | head -40
+      echo "::error::personal or agent name(s) in tracked files — use a role word (the operator, agent-a, host-a)"
+      fail=1
+    fi
+  fi
+else
+  echo "privacy lint: name denylist not supplied (PRIVACY_DENYLIST unset) — structural checks only"
+fi
+
+[ "$fail" -eq 0 ] || exit 1
+echo "privacy lint: no deployment addresses, no home paths, no tracked .env or private/"

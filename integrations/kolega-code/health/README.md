@@ -3,8 +3,8 @@
 Per-machine health sampling + daily review. Every team machine pushes one
 `machine_health` episodic event to Katra every 15 minutes; the host agent's
 daily review (plus the shared wake/health reports) reads them, resolves
-problems, and closes incidents with cards per
-`docs/incident-improvement-loop.md`.
+problems, and closes incidents with cards in the operator's private incident
+record (not published with this repository).
 
 ## Pieces
 
@@ -24,7 +24,7 @@ problems, and closes incidents with cards per
   system identity (`KATRA_ALERT_AUTHOR`, default `katra`). Author and
   recipient MUST differ — the consuming loop's candidate query excludes
   events authored by its own identity, so a self-authored alert is never
-  dispatched (see `docs/incident-improvement-loop.md`, card
+  dispatched (see the operator's private incident record, card
   health-alert-undeliverable).
 
 ## Install on a machine

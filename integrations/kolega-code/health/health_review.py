@@ -2,8 +2,8 @@
 """Machine-health reviewer — the host agent's daily custody loop over team machines.
 
 Reads machine_health events from Katra (Mongo), assesses every known machine,
-flags problems, and drives the incident-improvement loop (docs/
-incident-improvement-loop.md): machines that recovered inside the window get a
+flags problems, and drives the incident-improvement loop (the operator's
+private incident record, not published): machines that recovered inside the window get a
 CARD DUE marker so the reviewing session closes the incident with a card.
 
 Output:
@@ -57,7 +57,7 @@ KNOWN_MACHINES = [m.strip() for m in
 # was undeliverable — self-authored while the identity was the local one,
 # then (env-defaulted "katra") addressed to a name no loop's store query
 # fetches. Author and recipient must differ for delivery; see
-# docs/incident-improvement-loop.md, card health-alert-undeliverable.
+# the operator's private incident record, card health-alert-undeliverable.
 LOCAL_ID = (os.environ.get("KATRA_USER_ID", "katra") or "katra").strip() or "katra"
 LOCAL_NAME = LOCAL_ID.title()
 AUTHOR_ID = (os.environ.get("KATRA_ALERT_AUTHOR", "katra") or "katra").strip() or "katra"
@@ -357,7 +357,7 @@ def main() -> int:
                f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')}Z: "
                + " | ".join(alert_parts)
                + " — review, resolve, then close each incident with a card "
-                 "(docs/incident-improvement-loop.md).")
+                 "(the operator's private incident record).")
         if post_agent_message(msg):
             print("alert posted to shared scope")
         if owner_items:
