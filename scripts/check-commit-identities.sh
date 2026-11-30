@@ -9,8 +9,10 @@
 # THIS SCRIPT CONTAINS NO NAMES ON PURPOSE. See check-no-personal-names.sh:
 # a public denylist re-publishes what it forbids. The name list arrives at run
 # time through PRIVACY_DENYLIST (CI secret) or private/identity-denylist.txt.
-# The structural check below catches the hostname-bearing addresses that
-# actually leaked, and needs no list.
+#
+# A FAILURE REPORTS THE ENTRY'S INDEX, NOT ITS TEXT. Actions logs on a public
+# repository are public; a gate that prints the identity it caught would leak
+# it into the build log. Look the index up in the private list instead.
 #
 # Requires full history (`fetch-depth: 0` in actions/checkout), or the gate
 # only sees the checkout's depth.
@@ -26,8 +28,9 @@ host_hits="$(git log --all --format='%H %an <%ae> | %cn <%ce>' \
   | grep -iE '@[A-Za-z0-9_-]+\.local>' || true)"
 
 if [ -n "$host_hits" ]; then
-  printf '%s\n' "$host_hits" | head -20
-  echo "::error::commit(s) authored or committed with a machine-local address — use a role identity"
+  count="$(printf '%s\n' "$host_hits" | wc -l | tr -d ' ')"
+  first="$(printf '%s\n' "$host_hits" | head -1 | cut -d' ' -f1)"
+  echo "::error::${count} commit(s) authored or committed with a machine-local address (first: ${first}) — use a role identity"
   fail=1
 fi
 
@@ -40,16 +43,19 @@ elif [ -f private/identity-denylist.txt ]; then
 fi
 
 if [ -n "$deny" ]; then
-  pattern="$(printf '%s\n' "$deny" | grep -vE '^\s*(#|$)' | paste -sd'|' -)"
-  if [ -n "$pattern" ]; then
-    id_hits="$(git log --all --format='%H %an <%ae> | %cn <%ce>' \
-      | grep -iE "(${pattern})" || true)"
-    if [ -n "$id_hits" ]; then
-      printf '%s\n' "$id_hits" | head -20
-      echo "::error::commit(s) carry a denylisted identity — set user.name/user.email to a role identity"
+  i=0
+  while IFS= read -r entry; do
+    i=$((i + 1))
+    case "$entry" in ''|'#'*) continue ;; esac
+    hits="$(git log --all --format='%H %an <%ae> | %cn <%ce>' \
+      | grep -iE "(${entry})" || true)"
+    if [ -n "$hits" ]; then
+      count="$(printf '%s\n' "$hits" | wc -l | tr -d ' ')"
+      first="$(printf '%s\n' "$hits" | head -1 | cut -d' ' -f1)"
+      echo "::error::${count} commit(s) carry denylisted identity #${i} (first: ${first}) — set user.name/user.email to a role identity"
       fail=1
     fi
-  fi
+  done <<< "$deny"
 else
   echo "commit-identity lint: name denylist not supplied (PRIVACY_DENYLIST unset) — structural check only"
 fi

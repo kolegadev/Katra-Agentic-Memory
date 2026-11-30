@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tracked files must not carry private data: deployment addresses, absolute
-# home paths, a tracked .env, or a tracked private/ tree.
+# home paths, a tracked .env, or a tracked private/ tree — and, when the
+# private denylist is supplied, no personal or agent name.
 #
 # THIS SCRIPT CONTAINS NO NAMES ON PURPOSE. A public denylist that spells out
 # the identities it forbids re-publishes them — the first revision of this
@@ -8,6 +9,10 @@
 # the same leak in a new place. The name list is supplied at run time through
 # PRIVACY_DENYLIST (a CI repository secret, or private/identity-denylist.txt
 # locally). The structural checks below need no list and always run.
+#
+# A FAILURE REPORTS THE ENTRY'S INDEX, NOT ITS TEXT. Actions logs on a public
+# repository are public; a gate that prints the identity it caught would leak
+# it into the build log. Look the index up in the private list instead.
 #
 # Why the check exists: the rule was written in AGENTS.md and then violated
 # 500+ times. A rule CI does not measure is an aspiration, and aspirations rot.
@@ -66,7 +71,7 @@ if [ -n "$tracked_private" ]; then
 fi
 
 # ---- 4. optional name denylist -----------------------------------------
-# One name per line. Supplied by CI secret or a local private/ file, never
+# One entry per line. Supplied by CI secret or a local private/ file, never
 # committed. Silence when unset is deliberate: forks and local clones that
 # lack the secret still get checks 1-3.
 deny=""
@@ -77,19 +82,22 @@ elif [ -f private/identity-denylist.txt ]; then
 fi
 
 if [ -n "$deny" ]; then
-  pattern="$(printf '%s\n' "$deny" | grep -vE '^\s*(#|$)' | paste -sd'|' -)"
-  if [ -n "$pattern" ]; then
-    name_hits="$(git grep -nIiE "(${pattern})" -- . \
+  i=0
+  while IFS= read -r entry; do
+    i=$((i + 1))
+    case "$entry" in ''|'#'*) continue ;; esac
+    name_hits="$(git grep -nIiE "(${entry})" -- . \
       ':!private' \
       ':!scripts/check-no-personal-names.sh' \
       ':!scripts/check-commit-identities.sh' \
       ':!*.lock' || true)"
     if [ -n "$name_hits" ]; then
-      printf '%s\n' "$name_hits" | head -40
-      echo "::error::personal or agent name(s) in tracked files — use a role word (the operator, agent-a, host-a)"
+      # file:line only — never the matched text, see the header.
+      printf '%s\n' "$name_hits" | cut -d: -f1,2 | head -20
+      echo "::error::personal or agent name #${i} in tracked files — use a role word (the operator, agent-a, host-a)"
       fail=1
     fi
-  fi
+  done <<< "$deny"
 else
   echo "privacy lint: name denylist not supplied (PRIVACY_DENYLIST unset) — structural checks only"
 fi
